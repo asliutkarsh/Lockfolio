@@ -4,7 +4,13 @@ import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.Period
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit.DAYS
+import kotlin.time.Instant
+import kotlin.time.toJavaInstant
+
+/** The day on which something happened, for somebody in that place. */
+fun Instant.day(zone: ZoneId): LocalDate = toJavaInstant().atZone(zone).toLocalDate()
 
 /** A day on which something ends, and what the owner calls it. */
 data class Due(val label: String, val date: LocalDate) {
@@ -46,4 +52,4 @@ fun List<Item>.expiringSoon(today: LocalDate): List<Expiring> = flatMap { item -
     item.dues.map { Expiring(item, it, it.daysLeft(today)) }.filter { it.daysLeft in -DAYS_PAST..from }
 }.sortedBy { it.daysLeft }
 
-private const val DAYS_PAST = 30
+internal const val DAYS_PAST = 30

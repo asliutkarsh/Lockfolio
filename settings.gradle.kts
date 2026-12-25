@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "paperkeep"
-include(":core")
+include(":core", ":app")

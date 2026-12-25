@@ -41,6 +41,33 @@ val Period.text: String
 
 private val CARD_MONTH = DateTimeFormatter.ofPattern("MM/yy")
 
+/** What an item is called as long as its owner does not say. */
+val Item.defaultTitle: String
+    get() = when (type) {
+        ItemType.IDENTITY -> get("kind")
+        ItemType.CARD -> "${get("bank")} ${get(Keys.NETWORK)}"
+        ItemType.BANK -> get("bank")
+        ItemType.INSURANCE -> get("kind").ifBlank { null }?.let { "$it insurance" } ?: get("insurer")
+        ItemType.VEHICLE -> get(Keys.NUMBER)
+        ItemType.WARRANTY -> get("product")
+        ItemType.NOTE, ItemType.CUSTOM -> notes.trim().lineSequence().first().take(40)
+    }.trim().ifEmpty { type.title }
+
+/** A few words that tell an item from others in a list. Nothing in them is hidden elsewhere. */
+val Item.summary: String
+    get() {
+        val detail = when (type) {
+            ItemType.IDENTITY -> get("kind")
+            ItemType.CARD -> fields.find { it.key == Keys.NUMBER && it.value.isNotBlank() }?.mask.orEmpty()
+            ItemType.BANK -> get("bank")
+            ItemType.INSURANCE -> get("insurer")
+            ItemType.VEHICLE -> get(Keys.NUMBER)
+            ItemType.WARRANTY -> get("seller")
+            ItemType.NOTE, ItemType.CUSTOM -> ""
+        }
+        return listOf(person, detail).filter { it.isNotBlank() && !it.equals(title, ignoreCase = true) }.joinToString(" · ").ifEmpty { type.title }
+    }
+
 /** An item as a text to read, with everything in it. */
 fun Item.toText(): String = buildString {
     appendLine(title)

@@ -141,7 +141,7 @@ private fun readContents(plain: InputStream, onScan: (Scan, InputStream) -> Unit
         onScan(scan, zip)
     }
     // The last megabyte tells whether the file is complete.
-    while (plain.skip(Long.MAX_VALUE) > 0 || plain.read() >= 0) Unit
+    while (plain.skip(Long.MAX_VALUE) > 0 || plain.read() >= 0) continue
     if (missing.isNotEmpty()) throw BackupException(BackupException.Problem.DAMAGED)
     return contents
 }

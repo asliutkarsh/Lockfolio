@@ -59,10 +59,10 @@ class VaultCryptoTest {
         assertTrue(password matches "secret word")
         assertFalse(password matches "secret wordy")
         lateinit var lent: ByteArray
-        password.use { lent = it; assertEquals("secret word", it.decodeToString()) }
+        password.asBytes { lent = it; assertEquals("secret word", it.decodeToString()) }
         assertTrue(lent.all { it == 0.toByte() })
         password.close()
-        password.use { assertEquals("\u0000".repeat(11), it.decodeToString()) }
+        password.asBytes { assertEquals("\u0000".repeat(11), it.decodeToString()) }
     }
 
     @Test fun `what is sealed opens only with its key, for its purpose, and unchanged`() {
@@ -80,7 +80,7 @@ class VaultCryptoTest {
         val good = """{"memory":19456,"passes":2,"lanes":1}"""
         assertEquals(quick, Json.decodeFromString<Argon2Settings>(good))
         listOf("19456" to "19455", "19456" to "4194304", "2" to "1", "2" to "100000", "\"lanes\":1" to "\"lanes\":0", "\"lanes\":1" to "\"lanes\":99").forEach { (from, to) ->
-            assertThrows(to, IllegalArgumentException::class.java) { Json.decodeFromString<Argon2Settings>(good.replaceFirst(from, to)) }
+            assertThrows(to, IllegalArgumentException::class.java) { val _ = Json.decodeFromString<Argon2Settings>(good.replaceFirst(from, to)) }
         }
     }
 
@@ -148,7 +148,7 @@ class VaultCryptoTest {
                 listOf(2_400_000, 0, 1_048_500).forEach { from ->
                     val part = ByteBuffer.allocate(300)
                     channel.position(from.toLong())
-                    while (part.hasRemaining() && channel.read(part) >= 0) Unit
+                    while (part.hasRemaining() && channel.read(part) >= 0) continue
                     assertArrayEquals(file.copyOfRange(from, from + 300), part.array())
                 }
             }

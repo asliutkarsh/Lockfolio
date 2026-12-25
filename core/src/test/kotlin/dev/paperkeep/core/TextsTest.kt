@@ -50,4 +50,22 @@ class TextsTest {
             fridge.toText(),
         )
     }
+
+    @Test fun `an item without a title gets one from what was filled in`() {
+        fun title(type: ItemType, vararg values: Pair<String, String>, notes: String = "") = item(type, "", *values) { copy(notes = notes) }.defaultTitle
+        assertEquals("Driving licence", title(ItemType.IDENTITY, "kind" to "Driving licence"))
+        assertEquals("Example Bank Visa", title(ItemType.CARD, "bank" to "Example Bank", "network" to "Visa"))
+        assertEquals("Visa", title(ItemType.CARD, "network" to "Visa"))
+        assertEquals("Health insurance", title(ItemType.INSURANCE, "insurer" to "Example Life", "kind" to "Health"))
+        assertEquals("Example Life", title(ItemType.INSURANCE, "insurer" to "Example Life"))
+        assertEquals("Wi-Fi at the cabin", title(ItemType.NOTE, notes = "\nWi-Fi at the cabin\nThe router is in the attic"))
+        assertEquals("Vehicle", title(ItemType.VEHICLE))
+    }
+
+    @Test fun `a list tells items apart without giving anything away`() {
+        val card = item(ItemType.CARD, "Everyday card", "number" to "4111111111111111") { copy(person = "Asha") }
+        assertEquals("Asha · •••• 1111", card.summary)
+        assertEquals("Not twice the same", "Asha", item(ItemType.IDENTITY, "Passport", "kind" to "Passport", "number" to "Z1234567") { copy(person = "Asha") }.summary)
+        assertEquals("Identity document", item(ItemType.IDENTITY, "Passport", "number" to "Z1234567").summary)
+    }
 }

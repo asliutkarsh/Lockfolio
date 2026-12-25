@@ -14,9 +14,12 @@ data class Reminder(val item: String, val date: String, val days: List<Int>)
 /** Items that are due on the same day. [daysLeft] is below zero when the phone was off until it was too late. */
 data class Alert(val daysLeft: Int, val items: List<String>)
 
-/** What to remind of. Nothing for a day that is over, or when the owner wants no reminder. */
+/**
+ * What to remind of from now on. The days that are over already are left out, because the owner has the item in front of
+ * them just now. The date itself stays for a while, so that a notification that is still there can keep up.
+ */
 fun Item.reminders(today: LocalDate): List<Reminder> = if (remindDays.isEmpty()) emptyList() else
-    dues.filter { it.date >= today }.map { Reminder(id, it.date.toString(), remindDays) }
+    dues.filter { it.daysLeft(today) >= -DAYS_PAST }.map { due -> Reminder(id, due.date.toString(), remindDays.filter { it < due.daysLeft(today) }) }
 
 /** What has become due since the [last] time that somebody looked. A phone that was off for a while so misses nothing. */
 fun List<Reminder>.alerts(last: LocalDate, today: LocalDate): List<Alert> = mapNotNull { reminder ->

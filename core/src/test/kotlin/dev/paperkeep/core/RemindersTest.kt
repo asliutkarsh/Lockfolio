@@ -37,7 +37,13 @@ class RemindersTest {
     @Test fun `an item can have its own days, or none`() {
         assertEquals(listOf("2026-12-02" to listOf(60)), passport.copy(remindDays = listOf(60)).reminders(day("2026-12-01")).said("2026-12-01", 90))
         assertEquals(emptyList<Reminder>(), passport.copy(remindDays = emptyList()).reminders(day("2026-12-01")))
-        assertEquals("It is over", emptyList<Reminder>(), passport.reminders(day("2027-02-01")))
+    }
+
+    @Test fun `a new item does not remind of days that were over before it was added`() {
+        val late = passport.reminders(day("2027-01-20"))
+        assertEquals(listOf("2027-01-24" to listOf(7), "2027-01-30" to listOf(1)), late.said("2027-01-20", 30))
+        assertEquals("Not today either, as it was typed in just now", emptyList<Alert>(), passport.reminders(day("2027-01-24")).alerts(day("2027-01-01"), day("2027-01-24")))
+        assertEquals("Long over", emptyList<Reminder>(), passport.reminders(day("2027-03-20")))
     }
 
     @Test fun `nothing outside the vault says what an item is`() {

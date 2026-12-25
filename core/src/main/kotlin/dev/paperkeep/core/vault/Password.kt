@@ -12,7 +12,7 @@ class Password(text: CharSequence) : AutoCloseable {
     val length get() = chars.size
 
     /** As UTF-8, wiped once [block] is done. */
-    fun <T> use(block: (ByteArray) -> T): T {
+    fun <T> asBytes(block: (ByteArray) -> T): T {
         // Some keyboards write é as one letter and others as two. The password has to be the same on the next phone.
         val composed = CharBuffer.wrap(chars).let { if (Normalizer.isNormalized(it, Normalizer.Form.NFC)) it else CharBuffer.wrap(Normalizer.normalize(it, Normalizer.Form.NFC)) }
         val encoded = Charsets.UTF_8.encode(composed)

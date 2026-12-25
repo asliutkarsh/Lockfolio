@@ -32,7 +32,7 @@ const val SALT_BYTES = 16
 
 /** Lends out the key that belongs to a password, and wipes it afterwards. */
 inline fun <T> Argon2.withKey(password: Password, salt: ByteArray, settings: Argon2Settings, block: (ByteArray) -> T): T {
-    val key = password.use { hash(it, salt, settings) }
+    val key = password.asBytes { hash(it, salt, settings) }
     try {
         return block(key)
     } finally {
