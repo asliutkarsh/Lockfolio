@@ -42,7 +42,7 @@ class Shares(private val context: Context, private val plain: PlainFiles) {
 
     fun open(share: Share): ParcelFileDescriptor = plain.open(share.open())
 
-    private companion object {
+    companion object {
         /** Mail apps only read an attachment when the mail is sent. */
         val VALID_FOR = 30.minutes
     }

@@ -72,7 +72,8 @@ class Capture(private val context: Context, private val state: ArrivingState) {
             // Only now, so that locking in between does not lose it.
             state.value = arriving.copy(imports = arriving.imports.drop(1))
         }
-        context.graph.scanner.clear()
+        // What waits for another draft is still needed.
+        if (arriving.imports.isEmpty()) context.graph.scanner.clear()
         return problem
     }
 }

@@ -14,6 +14,7 @@ import dev.paperkeep.core.vault.randomBytes
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
+import kotlin.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,7 +28,7 @@ class Sharing(context: Context, private val shares: Shares, private val plain: P
     }
 
     suspend fun item(vault: OpenVault, item: Item, withSecrets: Boolean): Intent = withContext(Dispatchers.IO) {
-        clear()
+        clear(olderThan = Shares.VALID_FOR)
         folder.mkdirs()
         val file = File(folder, UUID.randomUUID().toString())
         // Only this process ever knows the key, so nobody can read what is left of the file later on.
@@ -37,8 +38,9 @@ class Sharing(context: Context, private val shares: Shares, private val plain: P
         shares.offer("${fileName(item.title)}.pdf", Scan.PDF, open().use { it.size() }, open)
     }
 
-    /** Files that were shared before do no harm, but they take up space. */
-    fun clear() {
-        folder.deleteRecursively()
+    /** Nobody can read these files once their share is over, but they take up space. */
+    fun clear(olderThan: Duration = Duration.ZERO) {
+        val limit = System.currentTimeMillis() - olderThan.inWholeMilliseconds
+        folder.listFiles().orEmpty().filter { it.lastModified() <= limit }.forEach(File::delete)
     }
 }

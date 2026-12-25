@@ -20,12 +20,12 @@ private class Library(val name: String, val owner: String, val licence: Int = R.
 
 private val LIBRARIES = listOf(
     Library("Kotlin, coroutines and serialization", "JetBrains"),
-    Library("Jetpack Compose, Room, WorkManager, Biometric, Activity and Lifecycle", "The Android Open Source Project"),
+    Library("Jetpack Compose, Room, WorkManager and other parts of AndroidX", "The Android Open Source Project"),
     Library("SQLCipher", "Zetetic", R.raw.licence_sqlcipher),
     Library("OpenSSL, inside SQLCipher", "The OpenSSL Project"),
     Library("Argon2Kt", "Daniel Hugenroth", R.raw.licence_argon2kt),
     Library("Argon2, inside Argon2Kt", "Daniel Dinu, Dmitry Khovratovich, Jean-Philippe Aumasson and Samuel Neves"),
-    Library("Tink", "Google"),
+    Library("Tink, Gson and a few small libraries that come with them", "Google"),
     Library("Protocol Buffers, inside Tink", "Google", R.raw.licence_protobuf),
     Library("zxcvbn4j", "Nulab", R.raw.licence_zxcvbn4j),
     Library("Material Symbols", "Google"),

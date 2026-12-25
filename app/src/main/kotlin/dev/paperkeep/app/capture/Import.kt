@@ -34,7 +34,8 @@ data class Import(val uri: String, val isTemporary: Boolean = false) {
 
     private fun open(context: Context): InputStream = try {
         context.contentResolver.openInputStream(uri.toUri()) ?: throw IOException("This file cannot be opened")
-    } catch (e: SecurityException) {
+    } catch (e: RuntimeException) {
+        // The file belongs to another app, and that can go wrong there in any way.
         throw IOException("This file cannot be opened", e)
     }
 

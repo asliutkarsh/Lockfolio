@@ -162,9 +162,9 @@ class OnDeviceTest {
         val open = vault.create()
         val item = open.save(passport, "image/jpeg" to jpeg(900, 600), "image/jpeg" to jpeg(600, 900))
         // Shares are handed out by the app itself, so this one has to go through it.
-        val chooser = app.graph.sharing.item(open, item, withSecrets = true)
-        @Suppress("DEPRECATION")
-        val uri = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+        val uri = stream(app.graph.sharing.item(open, item, withSecrets = true))
+        // A mail app only reads the first one when the mail is sent, and there can be a second one by then.
+        stream(app.graph.sharing.item(open, item, withSecrets = false))
         app.contentResolver.query(uri, null, null, null, null)!!.use {
             it.moveToFirst()
             assertEquals("Passport.pdf", it.getString(it.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME)))
@@ -183,6 +183,9 @@ class OnDeviceTest {
         assertTrue("The blue circle is there", Color.blue(middle) > 200 && Color.red(middle) < 60)
         vault.lock()
     }
+
+    @Suppress("DEPRECATION")
+    private fun stream(chooser: Intent): Uri = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getParcelableExtra(Intent.EXTRA_STREAM)!!
 
     @Test fun titlesAreEncryptedByTheKeystore() {
         val sealed = TitleSealer().seal("Passport", "item 1")!!

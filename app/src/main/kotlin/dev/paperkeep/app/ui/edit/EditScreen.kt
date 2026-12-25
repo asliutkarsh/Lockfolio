@@ -83,16 +83,21 @@ fun EditScreen(vault: OpenVault, id: String, pages: Pages, capture: Capture, nav
     val snackbar = remember { SnackbarHostState() }
     var isBusy by remember { mutableStateOf(false) }
     var isLeaving by remember { mutableStateOf(false) }
+    var isFinishing by remember { mutableStateOf(false) }
     val item = form.item
     val isChanged = item.copy(scans = scans).isWorthSaving(saved) || form.tag.isNotBlank()
 
     fun leave(finish: suspend () -> Unit, then: () -> Unit) {
+        // Two quick taps are still one.
+        if (isFinishing) return
+        isFinishing = true
         isLeaving = false
         scope.launch {
             try {
                 finish()
                 then()
             } catch (e: IOException) {
+                isFinishing = false
                 snackbar.showSnackbar(e.reason("This could not be saved"))
             }
         }

@@ -9,6 +9,9 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Looper
 import android.provider.OpenableColumns
+import dev.paperkeep.app.capture.Arriving
+import dev.paperkeep.app.capture.ArrivingState
+import dev.paperkeep.app.capture.Capture
 import dev.paperkeep.app.capture.Import
 import dev.paperkeep.core.ItemType
 import dev.paperkeep.core.Scan
@@ -69,10 +72,9 @@ class SharingTest {
         open.save(licence)
         val item = open[licence.id]!!
         val chooser = graph.sharing.scan(open, item, item.scans.single())
+        val uri = stream(chooser)
         @Suppress("DEPRECATION")
         val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
-        @Suppress("DEPRECATION")
-        val uri = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
         assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
         assertEquals("image/jpeg", app.contentResolver.getType(uri))
         app.contentResolver.query(uri, null, null, null, null)!!.use {
@@ -92,6 +94,9 @@ class SharingTest {
         Unit
     }
 
+    @Suppress("DEPRECATION")
+    private fun stream(chooser: Intent): Uri = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getParcelableExtra(Intent.EXTRA_STREAM)!!
+
     private fun jpeg() = ByteArrayOutputStream().also { output ->
         Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }.compress(Bitmap.CompressFormat.JPEG, 90, output)
     }.toByteArray()
@@ -110,6 +115,18 @@ class SharingTest {
         assertEquals(listOf("Front", "Back"), scans.map { it.name })
         assertArrayEquals(photo.readBytes(), open.open(scans[0]).use { it.readBytes() })
         assertTrue("The owner's own photo is not for the app to delete", photo.exists())
+        assertFalse(scanned.exists())
+    }
+
+    @Test fun `a scan that waits for one item is not cleared away by another`() = runBlocking {
+        val open = graph.vault.create(PASSWORD)
+        open.keep(licence)
+        val scanned = File(app.cacheDir, "mlkit_docscan_ui_client/1.jpg").apply { parentFile!!.mkdirs() }.apply { writeBytes(jpeg()) }
+        val capture = Capture(app, ArrivingState(Arriving(licence.id, listOf(Import(Uri.fromFile(scanned).toString(), isTemporary = true)))))
+        assertNull(capture.takeIn(open, "another item"))
+        assertTrue(scanned.exists())
+        assertNull(capture.takeIn(open, licence.id))
+        assertEquals(listOf("Front"), open.drafts.value.getValue(licence.id).scans.map { it.name })
         assertFalse(scanned.exists())
     }
 

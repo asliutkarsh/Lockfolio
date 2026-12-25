@@ -2,6 +2,7 @@ package dev.paperkeep.app
 
 import android.content.ClipboardManager
 import android.content.Intent
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -114,6 +116,23 @@ class ItemScreensTest : ScreenTest() {
         capture("item-warranty")
     }
 
+    @Test fun `two quick taps count as one`() {
+        moveIn()
+        tap("Asha's passport")
+        waitForIcon("Edit")
+        tapIcon("Edit")
+        waitFor("Title")
+        retype("Title", "Asha's new passport")
+        rule.onNodeWithText("Save").performTouchInput { doubleClick() }
+        waitForIcon("Edit")
+        assertTrue(isThere("Asha's new passport"))
+        tapIcon("Edit")
+        waitFor("Title")
+        rule.onNodeWithContentDescription("Close").performTouchInput { doubleClick() }
+        rule.waitForIdle()
+        waitForIcon("Edit")
+    }
+
     @Test fun `an interrupted change is still there after unlocking`() {
         moveIn()
         tap("Asha's passport")
@@ -121,6 +140,7 @@ class ItemScreensTest : ScreenTest() {
         tapIcon("Edit")
         waitFor("Title")
         capture("edit")
+        assertEquals("••••••••", told("Number"))
         retype("Title", "Asha's new passport")
         lock()
         assertFalse(isThere("Asha's new passport"))

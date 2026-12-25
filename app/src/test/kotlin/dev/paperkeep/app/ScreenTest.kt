@@ -11,6 +11,7 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.WindowManager
 import android.view.inspector.WindowInspector
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -78,6 +79,12 @@ abstract class ScreenTest {
     protected fun field(label: String): SemanticsMatcher = hasSetTextAction() and hasText(label)
     protected fun type(label: String, text: String) = rule.onNode(field(label)).performScrollTo().performTextInput(text)
     protected fun retype(label: String, text: String) = rule.onNode(field(label)).performTextReplacement(text)
+
+    /** What a screen reader gets, and so does any other app that calls itself one. */
+    protected fun told(label: String): String {
+        val node = rule.onNode(field(label)).fetchSemanticsNode()
+        return (node.root as ViewRootForTest).view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)!!.text.toString()
+    }
 
     protected fun back() {
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }

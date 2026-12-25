@@ -29,7 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -64,9 +67,11 @@ abstract class Typed : RememberObserver {
 @Composable
 fun PasswordField(state: TextFieldState, label: String, modifier: Modifier = Modifier, problem: String? = null, isEnabled: Boolean = true, isLast: Boolean = true, onDone: () -> Unit = {}) {
     var isVisible by remember { mutableStateOf(false) }
+    // Compose would tell accessibility services what is behind the dots, unlike the password fields of Android itself.
+    val told = Modifier.semantics { if (!isVisible) editableText = AnnotatedString("•".repeat(state.text.length)) }
     OutlinedSecureTextField(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(told),
         enabled = isEnabled,
         label = { Text(label) },
         isError = problem != null,
@@ -125,7 +130,7 @@ private fun StrengthMeter(strength: Strength) {
     }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp).clearAndSetSemantics {
-            contentDescription = "Strength: ${strength.title}. ${advice.orEmpty()}"
+            contentDescription = listOfNotNull("Strength: ${strength.title}", advice).joinToString(". ")
             liveRegion = LiveRegionMode.Polite
         },
     ) {

@@ -74,7 +74,8 @@ class Backups(private val context: Context, private val vault: Vault, private va
 
     private fun <T : Any> reaching(open: () -> T?): T = try {
         open() ?: throw IOException("This file cannot be opened")
-    } catch (e: SecurityException) {
+    } catch (e: RuntimeException) {
+        // The place for it belongs to another app, and that can go wrong there in any way.
         throw IOException("This file cannot be opened", e)
     }
 }

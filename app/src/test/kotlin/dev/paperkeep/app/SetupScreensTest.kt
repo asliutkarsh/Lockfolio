@@ -72,6 +72,19 @@ class SetupScreensTest : ScreenTest() {
         assertTrue(isThere("There is no backup yet. If you lose this phone, everything in here is lost with it."))
     }
 
+    @Test fun `as long as a password is hidden, no other app gets to know it`() {
+        moveIn()
+        lock()
+        type("Master password", "correct horse")
+        assertEquals("•••••••••••••", told("Master password"))
+        tapIcon("Show the password")
+        rule.waitForIdle()
+        assertEquals("correct horse", told("Master password"))
+        tapIcon("Hide the password")
+        rule.waitForIdle()
+        assertEquals("•••••••••••••", told("Master password"))
+    }
+
     @Test fun `a new phone starts from a backup`() {
         val file = File(app.cacheDir, "paperkeep.vault")
         runBlocking {

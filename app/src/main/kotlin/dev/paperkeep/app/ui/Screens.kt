@@ -24,6 +24,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import dev.paperkeep.app.backup.SaveAs
 import dev.paperkeep.app.capture.Capture
@@ -76,7 +78,7 @@ fun Screens(vault: OpenVault, navigator: Navigator, capture: Capture, saveAs: Sa
     val depth = { shown: Screen -> stack.lastIndexOf(shown).let { if (it < 0) stack.size else it } }
 
     rememberTransition(state, "screens").AnimatedContent(
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).ignoreTaps { state.currentState != state.targetState },
         transitionSpec = {
             // The deeper screen moves on top of the other one, which stays put. A back gesture so uncovers what is below.
             val change =
@@ -109,6 +111,16 @@ fun Screens(vault: OpenVault, navigator: Navigator, capture: Capture, saveAs: Sa
                 Place.EXPORT -> ExportScreen(vault, saveAs, onBack)
                 Place.LICENCES -> LicencesScreen(onBack)
             }
+        }
+    }
+}
+
+/** While one screen gives way to another, neither takes a tap. The second half of a double tap would otherwise go back once more, or copy something. */
+private fun Modifier.ignoreTaps(isMoving: () -> Boolean) = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (isMoving()) event.changes.forEach { it.consume() }
         }
     }
 }
