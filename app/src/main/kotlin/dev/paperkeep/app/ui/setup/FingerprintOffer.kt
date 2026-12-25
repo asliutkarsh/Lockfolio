@@ -66,7 +66,7 @@ fun FingerprintOffer(offer: Offer, onDone: () -> Unit) {
         Hint(
             when (offer) {
                 Offer.NEW_VAULT -> "It is quicker than the password. If this phone recognises faces safely enough, that works too."
-                Offer.NEW_FINGERPRINT -> "To be safe, Android has deleted the key that opened the vault with a fingerprint. If the new one is yours, you can turn this on again. Then every fingerprint on this phone opens the vault."
+                Offer.NEW_FINGERPRINT -> "To be safe, Android has deleted the key that opened the vault with a fingerprint. If the new fingerprint is yours, you can turn this on again. Then every fingerprint on this phone opens the vault."
             },
             Modifier.fillMaxWidth(), TextAlign.Center,
         )
