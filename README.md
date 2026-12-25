@@ -1,6 +1,8 @@
 # Paperkeep
 
 [![CI](https://github.com/asliutkarsh/Paperkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/asliutkarsh/Paperkeep/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/asliutkarsh/Paperkeep)](https://github.com/asliutkarsh/Paperkeep/releases/latest)
+[![Licence](https://img.shields.io/github/license/asliutkarsh/Paperkeep)](LICENSE)
 
 An Android app that keeps your ID documents, bank cards, insurance papers and warranties in one encrypted place on your
 phone, and reminds you before anything expires.
@@ -45,7 +47,15 @@ All of them can have a person, tags, notes, scans, and more fields of your own.
 
 ## Install
 
-There is no release yet. Until then you can [build it](#build). It needs Android 8 or later.
+Download the APK from the [latest release](https://github.com/asliutkarsh/Paperkeep/releases/latest) and open it on your phone.
+It needs Android 8 or later. New versions install over the old one and keep your vault.
+
+Paperkeep is not on Google Play, so Android asks a few questions the first time:
+
+- **Allow from this source**: lets your browser or file manager install apps.
+- **App scan recommended**: Play Protect has not seen this version yet. Choose **Scan app**, and install it after the scan.
+
+[`SECURITY.md`](SECURITY.md) shows how to check that an APK really came from here.
 
 ## Before you rely on it
 

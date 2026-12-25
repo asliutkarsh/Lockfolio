@@ -4,6 +4,8 @@ All notable changes to Paperkeep, newest first. Versions follow [Semantic Versio
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-25
+
 The first version.
 
 ### Added
@@ -15,3 +17,6 @@ The first version.
 - **Reminders** 30, 7 and 1 days before something expires. They do not say what it is unless you want them to.
 - **A master password**, a fingerprint if you like, and a lock that closes by itself.
 - **Encrypted backups** in a published format, with a script that opens them without the app, and an export as ordinary files.
+
+[Unreleased]: https://github.com/asliutkarsh/Paperkeep/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/asliutkarsh/Paperkeep/tree/v0.1.0
