@@ -60,7 +60,7 @@ for place in "$(command -v keytool || true)" "${JAVA_HOME:-/none}/bin/keytool" \
 done
 [ -n "$keytool" ] || stop "Everything else is done, but the signing key needs keytool. Install Java, or set JAVA_HOME, and run this again"
 
-key="$HOME/paperkeep-release.p12"
+key="$HOME/lockfolio-release.p12"
 echo
 if [ -e "$key" ]; then
   echo "The signing key is $key"
@@ -74,11 +74,11 @@ else
 fi
 export KEY_PASSWORD
 if [ ! -e "$key" ]; then
-  (umask 077; "$keytool" -genkeypair -keystore "$key" -storetype PKCS12 -storepass:env KEY_PASSWORD -alias paperkeep \
-    -keyalg RSA -keysize 4096 -validity 10000 -dname CN=Paperkeep)
+  (umask 077; "$keytool" -genkeypair -keystore "$key" -storetype PKCS12 -storepass:env KEY_PASSWORD -alias lockfolio \
+    -keyalg RSA -keysize 4096 -validity 10000 -dname CN=Lockfolio)
 fi
-"$keytool" -list -keystore "$key" -storepass:env KEY_PASSWORD -alias paperkeep > /dev/null || stop "This password does not open $key"
-fingerprint=$("$keytool" -exportcert -keystore "$key" -storepass:env KEY_PASSWORD -alias paperkeep 2> /dev/null | sha256)
+"$keytool" -list -keystore "$key" -storepass:env KEY_PASSWORD -alias lockfolio > /dev/null || stop "This password does not open $key"
+fingerprint=$("$keytool" -exportcert -keystore "$key" -storepass:env KEY_PASSWORD -alias lockfolio 2> /dev/null | sha256)
 
 printf %s "$KEY_PASSWORD" | gh secret set SIGNING_PASSWORD --repo "$repo"
 base64 < "$key" | gh secret set SIGNING_KEY_BASE64 --repo "$repo"

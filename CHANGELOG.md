@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Paperkeep, newest first. Versions follow [Semantic Versioning](https://semver.org).
+All notable changes to Lockfolio, newest first. Versions follow [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 

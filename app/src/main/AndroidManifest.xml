@@ -12,14 +12,14 @@
 
     <!-- The vault never gets into a cloud backup or onto another phone, except as a backup file that the owner made. -->
     <application
-        android:name=".PaperkeepApp"
+        android:name=".LockfolioApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:label="${label}"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Paperkeep"
+        android:theme="@style/Theme.Lockfolio"
         tools:targetApi="31">
 
         <!-- Without an affinity, no other app can slip a screen of its own into this one. -->

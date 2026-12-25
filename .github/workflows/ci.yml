@@ -87,10 +87,10 @@ jobs:
             .github/workflows/ci.yml
       - name: Make a key to throw away
         run: |
-          keytool -genkeypair -keystore "$RUNNER_TEMP/key.p12" -storetype PKCS12 -storepass throwaway -alias paperkeep \
+          keytool -genkeypair -keystore "$RUNNER_TEMP/key.p12" -storetype PKCS12 -storepass throwaway -alias lockfolio \
             -keyalg RSA -keysize 2048 -validity 2 -dname CN=Throwaway
-          printf 'storeFile=%s\nstorePassword=throwaway\nkeyAlias=paperkeep\nkeyPassword=throwaway\n' "$RUNNER_TEMP/key.p12" > "$RUNNER_TEMP/keystore.properties"
-          echo "PAPERKEEP_SIGNING=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
+          printf 'storeFile=%s\nstorePassword=throwaway\nkeyAlias=lockfolio\nkeyPassword=throwaway\n' "$RUNNER_TEMP/key.p12" > "$RUNNER_TEMP/keystore.properties"
+          echo "LOCKFOLIO_SIGNING=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
       - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --stacktrace
       - name: Let the emulator use the processor directly
         run: |

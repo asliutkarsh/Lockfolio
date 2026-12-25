@@ -14,7 +14,7 @@ You need Android Studio, or JDK 21 and the Android SDK (platform 37.2).
 ./gradlew :app:connectedDebugAndroidTest    # SQLCipher, Argon2 and the Keystore, on a phone or an emulator
 ```
 
-The debug version is an app of its own, "Paperkeep debug", and so it leaves your real vault alone. Do not put real documents
+The debug version is an app of its own, "Lockfolio debug", and so it leaves your real vault alone. Do not put real documents
 into it: a debugger can get at everything, and the last command deletes the app from the phone when it is done.
 
 The tests of the screens leave a picture of each one in `app/build/screens`. They use the papers of an invented family. Please
@@ -82,7 +82,7 @@ their vault would go with it. Keep a copy somewhere safe, together with its pass
 
 | Secret | What it is |
 |---|---|
-| `SIGNING_KEY_BASE64` | The key file, as text: `base64 < paperkeep-release.p12` |
+| `SIGNING_KEY_BASE64` | The key file, as text: `base64 < lockfolio-release.p12` |
 | `SIGNING_PASSWORD` | Its password |
 
 The workflow also compares the certificate with the SHA-256 fingerprint in `.github/signing-certificate.sha256`. If that file
@@ -91,15 +91,15 @@ is not there yet, it stops and says what belongs in it.
 To sign on your own computer instead, create `keystore.properties` in the project folder. Git ignores it.
 
 ```
-storeFile=/path/to/paperkeep-release.p12
+storeFile=/path/to/lockfolio-release.p12
 storePassword=…
-keyAlias=paperkeep
+keyAlias=lockfolio
 keyPassword=…
 ```
 
 Then run `./gradlew :app:assembleRelease`. The APK is in `app/build/outputs/apk/release`.
 
-If you publish your own version of Paperkeep, sign it with your own key, change `applicationId`, and put the fingerprint of
+If you publish your own version of Lockfolio, sign it with your own key, change `applicationId`, and put the fingerprint of
 your certificate into that file.
 
 ## Licence

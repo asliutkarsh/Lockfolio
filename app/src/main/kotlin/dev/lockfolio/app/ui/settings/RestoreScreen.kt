@@ -1,0 +1,80 @@
+package dev.lockfolio.app.ui.settings
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import dev.lockfolio.app.graph
+import dev.lockfolio.app.ui.Hint
+import dev.lockfolio.app.ui.Problem
+import dev.lockfolio.app.ui.ScrollingPage
+import dev.lockfolio.app.ui.Working
+import dev.lockfolio.app.ui.reason
+import dev.lockfolio.app.ui.setup.ChosenBackup
+import dev.lockfolio.app.ui.setup.OpenBackup
+import dev.lockfolio.app.ui.setup.count
+import dev.lockfolio.app.ui.setup.forget
+import dev.lockfolio.app.ui.setup.withPassword
+import dev.lockfolio.app.vault.OpenVault
+import dev.lockfolio.app.vault.Restored
+import java.io.IOException
+import kotlinx.coroutines.launch
+
+/** Adds what is in a backup to the vault that is open. */
+@Composable
+fun RestoreScreen(vault: OpenVault, onBack: () -> Unit) {
+    val graph = LocalContext.current.graph
+    val scope = rememberCoroutineScope()
+    val backup = remember { ChosenBackup() }
+    var isWorking by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var restored by remember { mutableStateOf<Restored?>(null) }
+
+    fun restore() {
+        val file = backup.file ?: return
+        isWorking = true
+        problem = null
+        scope.launch {
+            try {
+                restored = graph.autoLock.during { backup.password.withPassword { graph.backups.restore(vault, file, it) } }
+                backup.password.forget()
+            } catch (e: IOException) {
+                problem = e.reason("This backup could not be read")
+            } finally {
+                isWorking = false
+            }
+        }
+    }
+
+    ScrollingPage("Restore from a backup", onBack) {
+        val done = restored
+        if (done != null) {
+            Text("The backup is restored", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            Text(done.text)
+            Button(onBack, Modifier.fillMaxWidth()) { Text("Done") }
+            return@ScrollingPage
+        }
+        OpenBackup(backup) {
+            Hint("Nothing is deleted from this vault. If an item is here and in the backup, the one that you changed last stays.")
+            problem?.let { Problem(it) }
+            if (isWorking) Working("Restoring") else Button(::restore, Modifier.fillMaxWidth()) { Text("Add it to my vault") }
+        }
+    }
+}
+
+private val Restored.text: String
+    get() = listOfNotNull(
+        "${count(added, "item")} came back.".takeIf { added > 0 },
+        "${count(updated, "item")} had a newer version in the backup, which is here now.".takeIf { updated > 0 },
+        "${count(same, "item")} did not change.".takeIf { same > 0 },
+    ).joinToString(" ").ifEmpty { "There was nothing in it." }

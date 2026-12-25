@@ -16,8 +16,8 @@ import sys
 import time
 import xml.etree.ElementTree as ElementTree
 
-APP = "dev.paperkeep.app"
-NAME = "Paperkeep"
+APP = "dev.lockfolio.app"
+NAME = "Lockfolio"
 PASSWORD = "correct-horse-battery"
 TITLE = "Cabin"
 NOTE = "routerintheattic"

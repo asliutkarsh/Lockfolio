@@ -1,10 +1,10 @@
 # Security
 
 Please report a security problem privately, under
-[Security > Report a vulnerability](https://github.com/asliutkarsh/Paperkeep/security/advisories/new), and not in an
+[Security > Report a vulnerability](https://github.com/asliutkarsh/Lockfolio/security/advisories/new), and not in an
 issue. Only the latest release gets fixes.
 
-Nobody independent has audited Paperkeep so far. If you would like to look into it, this page is where to start.
+Nobody independent has audited Lockfolio so far. If you would like to look into it, this page is where to start.
 
 ## What it protects against
 
@@ -71,11 +71,11 @@ deleted. If the app is ended in between, that happens the next time you open it.
 
 | What | Where |
 |---|---|
-| Keys and password | [`core/.../vault`](core/src/main/kotlin/dev/paperkeep/core/vault), [`Vault.kt`](app/src/main/kotlin/dev/paperkeep/app/vault/Vault.kt) |
-| Fingerprint | [`FingerprintKey.kt`](app/src/main/kotlin/dev/paperkeep/app/vault/FingerprintKey.kt) |
-| Locking | [`AutoLock.kt`](app/src/main/kotlin/dev/paperkeep/app/vault/AutoLock.kt) |
-| Backups | [`Backup.kt`](core/src/main/kotlin/dev/paperkeep/core/backup/Backup.kt), [`open_backup.py`](tools/open_backup.py) |
-| Sharing | [`ShareProvider.kt`](app/src/main/kotlin/dev/paperkeep/app/share/ShareProvider.kt) |
+| Keys and password | [`core/.../vault`](core/src/main/kotlin/dev/lockfolio/core/vault), [`Vault.kt`](app/src/main/kotlin/dev/lockfolio/app/vault/Vault.kt) |
+| Fingerprint | [`FingerprintKey.kt`](app/src/main/kotlin/dev/lockfolio/app/vault/FingerprintKey.kt) |
+| Locking | [`AutoLock.kt`](app/src/main/kotlin/dev/lockfolio/app/vault/AutoLock.kt) |
+| Backups | [`Backup.kt`](core/src/main/kotlin/dev/lockfolio/core/backup/Backup.kt), [`open_backup.py`](tools/open_backup.py) |
+| Sharing | [`ShareProvider.kt`](app/src/main/kotlin/dev/lockfolio/app/share/ShareProvider.kt) |
 | Permissions | [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml), [`build.gradle.kts`](app/build.gradle.kts) |
 
 ## Checking a download
@@ -84,5 +84,5 @@ Every release is built by [a workflow in this repository](.github/workflows/rele
 there:
 
 ```
-gh attestation verify paperkeep-0.1.0.apk --repo asliutkarsh/Paperkeep
+gh attestation verify lockfolio-0.1.0.apk --repo asliutkarsh/Lockfolio
 ```

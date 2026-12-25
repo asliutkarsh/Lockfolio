@@ -1,6 +1,6 @@
-# Paperkeep
+# Lockfolio
 
-[![CI](https://github.com/asliutkarsh/Paperkeep/actions/workflows/ci.yml/badge.svg)](https://github.com/asliutkarsh/Paperkeep/actions/workflows/ci.yml)
+[![CI](https://github.com/asliutkarsh/Lockfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/asliutkarsh/Lockfolio/actions/workflows/ci.yml)
 
 An Android app that keeps your ID documents, bank cards, insurance papers and warranties in one encrypted place on your
 phone, and reminds you before anything expires.
@@ -8,7 +8,7 @@ phone, and reminds you before anything expires.
 ![The home screen, a passport, one of its scans, and the types to choose from](docs/app.png)
 
 Many people keep photos of these in the gallery or in a chat app, to have them at hand at a hospital desk, a bank or an
-airport. There, other apps can see them too. Paperkeep makes three promises instead:
+airport. There, other apps can see them too. Lockfolio makes three promises instead:
 
 1. **Nothing leaves your phone unless you send it.** The app does not ask for the internet permission, so Android itself
    stops it from going online. There is no account, no server, no advertising, and nobody counts what you do.
@@ -61,7 +61,7 @@ To open a backup without the app, on any computer:
 
 ```
 pip install argon2-cffi cryptography
-python3 tools/open_backup.py paperkeep-2026-12-25.vault
+python3 tools/open_backup.py lockfolio-2026-12-25.vault
 ```
 
 ## What it asks your phone for
@@ -90,7 +90,7 @@ You need Android Studio, or JDK 21 and the Android SDK (platform 37.2).
 ./gradlew test                  # all tests that need no phone
 ```
 
-This makes "Paperkeep debug", an app of its own for trying things out. A debugger can get at everything in it, so keep your
+This makes "Lockfolio debug", an app of its own for trying things out. A debugger can get at everything in it, so keep your
 real documents out of there. For those, make [a release with a key of your own](CONTRIBUTING.md#make-a-release).
 
 [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rest: the other tests, branches, releases and the signing key.

@@ -29,17 +29,17 @@ val allowedPermissions = setOf(
 
 /** Where the release key is. It stays out of the source: see "Make a release" in CONTRIBUTING.md. */
 val signing = Properties().apply {
-    val file = System.getenv("PAPERKEEP_SIGNING")?.let(::File) ?: rootProject.file("keystore.properties")
+    val file = System.getenv("LOCKFOLIO_SIGNING")?.let(::File) ?: rootProject.file("keystore.properties")
     if (file.exists()) file.reader().use(::load)
 }
 
 android {
-    namespace = "dev.paperkeep.app"
+    namespace = "dev.lockfolio.app"
     // The libraries need this to build. What the app may do on a phone follows from targetSdk.
     compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
-        applicationId = "dev.paperkeep.app"
+        applicationId = "dev.lockfolio.app"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersion.split('.').fold(0) { code, part -> code * 100 + part.toInt() }
@@ -65,7 +65,7 @@ android {
         debug {
             // An app of its own, next to the one with the real vault. Gradle deletes it from the phone after testing on it.
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["label"] = "Paperkeep debug"
+            manifestPlaceholders["label"] = "Lockfolio debug"
         }
         release {
             signingConfig = signingConfigs.findByName("release")

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "paperkeep"
+rootProject.name = "lockfolio"
 include(":core", ":app")
