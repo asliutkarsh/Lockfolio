@@ -49,7 +49,7 @@ fun PaperkeepUi(wanted: String?, onOpened: () -> Unit) {
                     LaunchedEffect(Unit) { offer = Offer.NEW_VAULT.takeIf { graph.fingerprintKey.isAvailable } }
                     SetupScreen()
                 }
-                VaultState.Locked -> LockScreen(isLockedByHand, onNewFingerprint = { offer = Offer.NEW_FINGERPRINT })
+                VaultState.Locked -> LockScreen(isLockedByHand, onNewFingerprint = { isNew -> offer = if (isNew) Offer.NEW_FINGERPRINT else offer.takeIf { it == Offer.NEW_VAULT } })
                 is VaultState.Open -> key(now.vault) {
                     LaunchedEffect(wanted) {
                         if (wanted == null) return@LaunchedEffect

@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,7 +47,7 @@ import kotlinx.coroutines.launch
 
 /** Opens the vault with a fingerprint or the master password. [isQuiet] is after the owner has locked it, who then does not want to be asked at once. */
 @Composable
-fun LockScreen(isQuiet: Boolean, onNewFingerprint: () -> Unit) {
+fun LockScreen(isQuiet: Boolean, onNewFingerprint: (Boolean) -> Unit) {
     val vault = LocalContext.current.graph.vault
     val scope = rememberCoroutineScope()
     val password = rememberMasterPassword()
@@ -66,11 +67,7 @@ fun LockScreen(isQuiet: Boolean, onNewFingerprint: () -> Unit) {
         }
     }
 
-    fun unlock() = opening {
-        val isNewFingerprint = fingerprint == FingerprintUnlock.NewFingerprint
-        if (password.check(vault::unlock) && isNewFingerprint) onNewFingerprint()
-        password.text.forget()
-    }
+    fun unlock() = opening { password.check(vault::unlock) }
 
     val prompt = rememberFingerprintPrompt(onFailed = { password.problem = it?.let { reason -> "$reason. Use the master password." } }) { cipher ->
         opening {
@@ -97,6 +94,9 @@ fun LockScreen(isQuiet: Boolean, onNewFingerprint: () -> Unit) {
         }
         onStopOrDispose { asking.cancel() }
     }
+
+    // Already now, because once the vault is open there is nobody left here to say it.
+    LaunchedEffect(fingerprint) { onNewFingerprint(fingerprint == FingerprintUnlock.NewFingerprint) }
 
     ScrollingColumn(Modifier.safeDrawingPadding()) {
         Logo(Modifier.padding(top = 56.dp).align(Alignment.CenterHorizontally))

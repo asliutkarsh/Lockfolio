@@ -21,7 +21,7 @@ import kotlinx.coroutines.delay
 
 /** The master password that the vault has already. After a few wrong ones there is a wait, wherever it is asked for. */
 @Stable
-class MasterPassword(private val vault: Vault) {
+class MasterPassword(private val vault: Vault) : Typed() {
     val text = TextFieldState()
     var problem by mutableStateOf<String?>(null)
     var wait by mutableStateOf(vault.attempts.wait())
@@ -39,10 +39,12 @@ class MasterPassword(private val vault: Vault) {
         } catch (e: IOException) {
             problem = e.reason("The vault could not be opened")
         }
-        text.forget()
+        forget()
         wait = vault.attempts.wait()
         return false
     }
+
+    override fun forget() = text.forget()
 
     internal suspend fun countDown() {
         while (wait > Duration.ZERO) {

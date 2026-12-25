@@ -68,7 +68,7 @@ fun SetupScreen() {
         }
         if (step == Step.WELCOME) {
             password.forget()
-            backup.choose(null)
+            backup.forget()
         }
     }
 
@@ -85,8 +85,6 @@ fun SetupScreen() {
                         graph.settings.change { copy(lastBackup = contents.created) }
                     }
                 }
-                password.forget()
-                backup.password.forget()
             } catch (_: VaultDamagedException) {
                 problem = "The vault could not be created. Is there enough space left on this phone?"
             } catch (e: IOException) {

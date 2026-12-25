@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.paperkeep.app.ui.MainActivity
+import kotlin.time.toKotlinInstant
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,6 +34,19 @@ class HomeScreensTest : ScreenTest() {
         capture("list-person")
         back()
         waitFor("Expiring soon")
+    }
+
+    @Test fun `a backup is good for a month`() {
+        moveIn()
+        waitForPart("There is no backup yet")
+        fun backedUp(days: Long) = graph.settings.change { copy(lastBackup = app.now.minusDays(days).toInstant().toKotlinInstant()) }
+        backedUp(days = 30)
+        waitUntilGone("Back up now")
+        capture("home-backed-up")
+        backedUp(days = 31)
+        waitForPart("31 days old")
+        tap("Back up now")
+        waitFor("Another password for this backup")
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-night-xhdpi") fun `home and an item in the dark`() {

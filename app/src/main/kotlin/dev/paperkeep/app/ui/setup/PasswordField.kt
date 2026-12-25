@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,15 @@ fun TextFieldState.forget() {
     undoState.clearHistory()
 }
 
+/** Something that was typed, and must not stay in memory any longer than the screen that remembers it. */
+abstract class Typed : RememberObserver {
+    abstract fun forget()
+
+    final override fun onRemembered() {}
+    final override fun onForgotten() = forget()
+    final override fun onAbandoned() = forget()
+}
+
 /** Neither Android nor the keyboard gets to keep what is typed in here. */
 @Composable
 fun PasswordField(state: TextFieldState, label: String, modifier: Modifier = Modifier, problem: String? = null, isEnabled: Boolean = true, isLast: Boolean = true, onDone: () -> Unit = {}) {
@@ -70,7 +80,7 @@ fun PasswordField(state: TextFieldState, label: String, modifier: Modifier = Mod
 
 /** A new password, typed twice. */
 @Stable
-class NewPassword {
+class NewPassword : Typed() {
     val text = TextFieldState()
     val again = TextFieldState()
     var strength by mutableStateOf(Strength.TOO_SHORT)
@@ -78,7 +88,7 @@ class NewPassword {
     val isSame get() = text.text.contentEquals(again.text)
     val isReady get() = text.text.length >= Strength.SHORTEST && isSame
 
-    fun forget() {
+    override fun forget() {
         text.forget()
         again.forget()
     }

@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 
 /** A backup file, and what is in it once the [password] was right and it turned out to be complete. */
 @Stable
-class ChosenBackup {
+class ChosenBackup : Typed() {
     val password = TextFieldState()
     var file by mutableStateOf<Uri?>(null)
         private set
@@ -45,6 +45,8 @@ class ChosenBackup {
         contents = null
         password.forget()
     }
+
+    override fun forget() = choose(null)
 }
 
 /** Lets the owner choose a backup and type its password. Then [content] says what to do with it. */

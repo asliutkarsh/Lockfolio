@@ -49,6 +49,22 @@ class SettingsScreensTest : ScreenTest() {
         assertFalse(vault.hasFingerprint.value)
     }
 
+    @Test fun `a new fingerprint on the phone does not open the vault, and can be let in again`() {
+        moveIn()
+        app.fingerprint.isAvailable = true
+        runBlocking { vault.addFingerprint(vault.newFingerprintCipher()!!) }
+        app.fingerprint.addFinger()
+        lock()
+        waitForPart("The fingerprints on this phone have changed")
+        capture("lock-new-fingerprint")
+        unlock()
+        waitFor("A fingerprint was added to this phone")
+        capture("fingerprint-again")
+        tap("Only use the password")
+        waitFor("Expiring soon")
+        assertFalse(vault.hasFingerprint.value)
+    }
+
     @Test fun `the master password can be changed`() {
         moveIn()
         tapIcon("Settings")
