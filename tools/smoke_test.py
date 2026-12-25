@@ -88,7 +88,9 @@ class Phone:
 
     def type(self, label, text):
         self.press(self.field(label))
-        self.shell(f"input text {text}")
+        # In pieces, because Android 8 drops the end of a text that a slow emulator needs more than ten seconds for.
+        for start in range(0, len(text), 8):
+            self.shell(f"input text {text[start:start + 8]}")
         # A slow emulator is still busy with it, and whatever comes next would overtake the last letters.
         self.field(label, len(text))
         # The keyboard would cover what comes next.
@@ -97,6 +99,15 @@ class Phone:
 
     def open(self):
         self.shell(f"am start -W -n {APP}/.ui.MainActivity")
+
+    def leave(self):
+        """Goes to the home screen. Android takes a moment until the app is really off the screen, and whoever is back before that has not left it."""
+        self.shell("input keyevent KEYCODE_HOME")
+        end = time.monotonic() + self.patience
+        while not re.search(rf"Hist +#\d+: ActivityRecord{{\S+ \S+ {APP}/(?:(?!Hist +#).)*?\bstate=STOPPED", self.shell("dumpsys activity activities"), re.S):
+            if time.monotonic() > end:
+                raise SystemExit("The app did not leave the screen")
+            time.sleep(0.5)
 
     def screenshot(self):
         """The middle of the screen, without the bars of Android. Android 8 makes none at all of a protected window."""
@@ -164,7 +175,7 @@ def use(phone):
         raise SystemExit("Other apps can take pictures of the vault")
 
     step("Leaving, and coming back with a wrong password")
-    phone.shell("input keyevent KEYCODE_HOME")
+    phone.leave()
     phone.open()
     phone.type("Master password", "wrong-horse-battery")
     phone.tap("Unlock")
