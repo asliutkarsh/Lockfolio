@@ -1,0 +1,116 @@
+package dev.paperkeep.app
+
+import android.net.Uri
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import dev.paperkeep.core.vault.Password
+import java.io.File
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The first minutes with the app, and getting in again later. */
+class SetupScreensTest : ScreenTest() {
+    @Test fun `from the first look to the first card`() {
+        waitFor("Get started")
+        capture("welcome")
+        tap("Get started")
+        rule.onNodeWithText("Continue").assertIsNotEnabled()
+        type("Master password", "password")
+        waitForIcon("Strength: Weak")
+        capture("password-weak")
+        retype("Master password", PASSWORD)
+        waitForIcon("Strength: Strong")
+        type("The same once more", "correct horse batterx")
+        waitFor("This is not the same")
+        rule.onNodeWithText("Continue").assertIsNotEnabled()
+        retype("The same once more", PASSWORD)
+        tap("Continue")
+        waitFor("Nobody can reset this password")
+        rule.onNodeWithText("Create my vault").assertIsNotEnabled()
+        rule.onNode(isToggleable()).performClick()
+        capture("warning")
+        tap("Create my vault")
+        waitFor("Unlock with your fingerprint?")
+        capture("fingerprint")
+        tap("Not now")
+        waitFor("Add your first document")
+        capture("home-empty")
+
+        tap("Add a document")
+        waitFor("What do you want to add?")
+        capture("templates")
+        tap("Payment card")
+        waitFor("New payment card")
+        assertFalse("The security code is not asked for", isThere("Security code"))
+        rule.onNodeWithText("Save").assertIsNotEnabled()
+        type("Card number", "4111 1111-1111 1112")
+        waitFor("One of the digits seems to be wrong")
+        rule.onNode(hasText("Visa") and hasSetTextAction()).performScrollTo().assertIsDisplayed()
+        capture("card-wrong")
+        retype("Card number", "4111111111111111")
+        waitUntilGone("One of the digits seems to be wrong")
+        type("Bank", "Example Bank")
+        type("Valid until", "0828")
+        waitFor("08/28")
+        tap("Save")
+        waitFor("Example Bank Visa")
+        val card = vault.open.items.value.single()
+        assertEquals("4111111111111111", card["number"])
+        assertEquals("2028-08", card["expiry"])
+        capture("card-new")
+        back()
+        waitFor("Browse")
+        assertTrue(isThere("There is no backup yet. If you lose this phone, everything in here is lost with it."))
+    }
+
+    @Test fun `a new phone starts from a backup`() {
+        val file = File(app.cacheDir, "paperkeep.vault")
+        runBlocking {
+            val old = app.onAnotherPhone("old phone")
+            old.vault.create(PASSWORD) { Household.moveInto(it) }
+            Password(PASSWORD).use { old.backups.write(old.vault.open, Uri.fromFile(file), it, isMasterPassword = true) }
+        }
+        app.fingerprint.isAvailable = false
+        waitFor("Restore from a backup")
+        tap("Restore from a backup")
+        waitFor("Choose the file")
+        tap("Choose the file")
+        choose(file)
+        waitFor("Password of the backup")
+        type("Password of the backup", PASSWORD)
+        tap("Open the backup")
+        waitFor("Restore everything")
+        capture("setup-restore")
+        tap("Restore everything")
+        waitFor("Expiring soon")
+        assertEquals(Household.all.size, vault.open.items.value.size)
+        assertFalse("It has a backup already", isThere("Back up now"))
+        lock()
+        unlock()
+        waitFor("Expiring soon")
+    }
+
+    @Test fun `wrong passwords cost time`() {
+        moveIn()
+        lock()
+        capture("lock")
+        repeat(4) { attempt ->
+            unlock("not my password $attempt")
+            waitFor("This is not the right password")
+            until { graph.vault.attempts.wait().isPositive() || rule.onAllNodes(field("Master password")).fetchSemanticsNodes().isNotEmpty() }
+        }
+        unlock("not this one either")
+        waitForPart("Too many wrong passwords")
+        rule.onNodeWithText("Unlock").assertIsNotEnabled()
+        capture("lock-wait")
+    }
+}
