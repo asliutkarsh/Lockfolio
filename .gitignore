@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+__pycache__/
+
+# The release key must never be committed.
+keystore.properties
+*.p12
+*.jks
+*.keystore
