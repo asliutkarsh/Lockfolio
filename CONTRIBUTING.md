@@ -48,7 +48,8 @@ python3 tools/smoke_test.py app/build/outputs/apk/release/app-release.apk
   instruction, such as "Show an empty list as empty".
 - If users will notice the change, add a line under **Unreleased** in [`CHANGELOG.md`](CHANGELOG.md).
 
-[`.github/rulesets`](.github/rulesets) has these rules as files, for **Settings > Rules > Rulesets > Import a ruleset**.
+The rules are in [`.github/rulesets`](.github/rulesets). [`tools/setup_github.sh`](tools/setup_github.sh) puts them in force,
+together with the other settings of the repository.
 
 ### Versions
 
@@ -65,36 +66,27 @@ Versions are `major.minor.patch`:
 2. Under **Actions > Release**, press **Run workflow** on `main`. Pushing the tag `v1.2.3` does the same.
 
 The workflow runs the tests, builds and signs the APK, checks that the signature is the one phones already know, tries that
-very file on an emulator, and publishes it under **Releases** with the text from the changelog.
+very file on Android 8 and 16, and publishes it under **Releases** with the text from the changelog. A version that is out
+stays as it is: if something is wrong with it, the next one fixes it.
 
-### Before the first one
+`applicationId` in `app/build.gradle.kts` can never change after the first release. Phones would take it for another app, and
+the vault would stay behind in the old one.
 
-`applicationId` in `app/build.gradle.kts` can never change after a release: phones would take it for another app, and the vault
-would stay behind in the old one. So settle on the name first. Apart from there, it is in `app/src/main/res/values/strings.xml`,
-in the names of the backup files, and in these documents.
+### The signing key
 
-Then make the signing key, once, and answer what it asks:
+Android only installs an update that is signed with the same key as the version before it. So the key is not in this
+repository, and it must never get lost: without it, everyone would have to uninstall the app to get the next version, and
+their vault would go with it. Keep a copy somewhere safe, together with its password.
 
-```
-keytool -genkeypair -keystore paperkeep-release.p12 -storetype PKCS12 -alias paperkeep -keyalg RSA -keysize 4096 -validity 10000
-```
-
-Android only installs an update that is signed with the same key as the version before it. So never put the key into this
-repository, and never lose it: without it, everyone would have to uninstall the app to get the next version, and their
-vault would go with it. Keep a copy somewhere safe.
-
-The workflow reads it from two repository secrets, under **Settings > Secrets and variables > Actions**:
+`bash tools/setup_github.sh` makes it, once, and gives it to the workflow as two repository secrets:
 
 | Secret | What it is |
 |---|---|
-| `SIGNING_KEY_BASE64` | The key file, as text: `base64 -w0 paperkeep-release.p12` |
+| `SIGNING_KEY_BASE64` | The key file, as text: `base64 < paperkeep-release.p12` |
 | `SIGNING_PASSWORD` | Its password |
 
-It also compares the certificate with its SHA-256 fingerprint in `.github/signing-certificate.sha256`, which this makes:
-
-```
-keytool -exportcert -keystore paperkeep-release.p12 -alias paperkeep | sha256sum | cut -d ' ' -f 1 > .github/signing-certificate.sha256
-```
+The workflow also compares the certificate with the SHA-256 fingerprint in `.github/signing-certificate.sha256`. If that file
+is not there yet, it stops and says what belongs in it.
 
 To sign on your own computer instead, create `keystore.properties` in the project folder. Git ignores it.
 
