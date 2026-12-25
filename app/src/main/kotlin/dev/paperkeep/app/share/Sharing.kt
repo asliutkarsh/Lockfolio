@@ -1,0 +1,44 @@
+package dev.paperkeep.app.share
+
+import android.content.Context
+import android.content.Intent
+import dev.paperkeep.app.vault.OpenVault
+import dev.paperkeep.app.vault.Pages
+import dev.paperkeep.app.vault.PlainFiles
+import dev.paperkeep.app.vault.keptOpen
+import dev.paperkeep.core.Item
+import dev.paperkeep.core.Scan
+import dev.paperkeep.core.backup.fileName
+import dev.paperkeep.core.vault.FileCipher
+import dev.paperkeep.core.vault.randomBytes
+import java.io.File
+import java.nio.file.Files
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Hands a scan or an item to another app. Until that app reads it, it stays encrypted. */
+class Sharing(context: Context, private val shares: Shares, private val plain: PlainFiles) {
+    private val folder = File(context.cacheDir, "shared")
+
+    suspend fun scan(vault: OpenVault, item: Item, scan: Scan): Intent {
+        val name = "${fileName("${item.title} - ${scan.name}")}.${scan.fileName.substringAfterLast('.')}"
+        return shares.offer(name, scan.mime, scan.size, vault.opener(scan))
+    }
+
+    suspend fun item(vault: OpenVault, item: Item, withSecrets: Boolean): Intent = withContext(Dispatchers.IO) {
+        clear()
+        folder.mkdirs()
+        val file = File(folder, UUID.randomUUID().toString())
+        // Only this process ever knows the key, so nobody can read what is left of the file later on.
+        val cipher = FileCipher(randomBytes(), "shared".toByteArray())
+        file.outputStream().use { output -> cipher.encrypting(output.keptOpen()).use { ItemPdf(Pages(vault, plain)).write(it, item, withSecrets) } }
+        val open = { cipher.decrypting(Files.newByteChannel(file.toPath())) }
+        shares.offer("${fileName(item.title)}.pdf", Scan.PDF, open().use { it.size() }, open)
+    }
+
+    /** Files that were shared before do no harm, but they take up space. */
+    fun clear() {
+        folder.deleteRecursively()
+    }
+}

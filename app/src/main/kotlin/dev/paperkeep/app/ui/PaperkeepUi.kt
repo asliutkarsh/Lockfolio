@@ -1,0 +1,86 @@
+package dev.paperkeep.app.ui
+
+import android.view.inputmethod.EditorInfo
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.paperkeep.app.backup.rememberSaveAs
+import dev.paperkeep.app.capture.rememberCapture
+import dev.paperkeep.app.graph
+import dev.paperkeep.app.ui.setup.FingerprintOffer
+import dev.paperkeep.app.ui.setup.LockScreen
+import dev.paperkeep.app.ui.setup.Offer
+import dev.paperkeep.app.ui.setup.SetupScreen
+import dev.paperkeep.app.vault.VaultState
+
+/** Everything there is to see. [wanted] is an item that a notification was about. */
+@Composable
+fun PaperkeepUi(wanted: String?, onOpened: () -> Unit) {
+    val graph = LocalContext.current.graph
+    val state by graph.vault.state.collectAsStateWithLifecycle()
+    val navigator = rememberSaveable(saver = Navigator.Saver) { Navigator() }
+    // Other apps may still have something for the vault when that is locked, so these two live outside of it.
+    val capture = rememberCapture()
+    val saveAs = rememberSaveAs()
+    var offer by remember { mutableStateOf<Offer?>(null) }
+    var isLockedByHand by remember { mutableStateOf(false) }
+    LifecycleStartEffect(Unit) { onStopOrDispose { isLockedByHand = false } }
+
+    PrivateKeyboard {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            when (val now = state) {
+                VaultState.New -> {
+                    LaunchedEffect(Unit) { offer = Offer.NEW_VAULT.takeIf { graph.fingerprintKey.isAvailable } }
+                    SetupScreen()
+                }
+                VaultState.Locked -> LockScreen(isLockedByHand, onNewFingerprint = { offer = Offer.NEW_FINGERPRINT })
+                is VaultState.Open -> key(now.vault) {
+                    LaunchedEffect(wanted) {
+                        if (wanted == null) return@LaunchedEffect
+                        navigator.restart(if (now.vault[wanted] == null) null else Screen(Place.ITEM, wanted))
+                        onOpened()
+                    }
+                    when (val question = offer) {
+                        null -> Screens(now.vault, navigator, capture, saveAs, onLock = {
+                            isLockedByHand = true
+                            graph.vault.lock()
+                        })
+                        else -> FingerprintOffer(question, onDone = { offer = null })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Asks the keyboard to learn nothing from what is typed in this app, and to keep it out of its history. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun PrivateKeyboard(content: @Composable () -> Unit) {
+    InterceptPlatformTextInput(
+        interceptor = { request, next ->
+            next.startInputMethod(
+                PlatformTextInputMethodRequest { info ->
+                    request.createInputConnection(info).also { info.imeOptions = info.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING }
+                },
+            )
+        },
+        content = content,
+    )
+}
