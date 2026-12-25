@@ -61,8 +61,8 @@ Versions are `major.minor.patch`:
 
 ## Make a release
 
-1. In a pull request, raise `appVersion` in `app/build.gradle.kts` and give the changes in `CHANGELOG.md` a heading with
-   the version and date. Merge it.
+1. On a branch such as `release/1.2.0`, raise `appVersion` in `app/build.gradle.kts` and give the changes in `CHANGELOG.md` a
+   heading with the version and date. Merge it through a pull request.
 2. Under **Actions > Release**, press **Run workflow** on `main`. Pushing the tag `v1.2.3` does the same.
 
 The workflow runs the tests, builds and signs the APK, checks that the signature is the one phones already know, tries that
