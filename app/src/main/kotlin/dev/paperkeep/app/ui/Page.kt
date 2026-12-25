@@ -24,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -220,20 +219,18 @@ fun Question(
     content: (@Composable () -> Unit)? = null,
     onAction: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                text?.let { Text(it) }
-                content?.invoke()
-            }
-        },
+    PrivateDialog(
+        title, onDismiss,
         confirmButton = {
             TextButton(onAction, enabled = isEnabled, colors = if (isDangerous) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors()) { Text(action) }
         },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
-    )
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            text?.let { Text(it) }
+            content?.invoke()
+        }
+    }
 }
 
 /** While something takes a moment. */

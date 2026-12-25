@@ -5,9 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -25,11 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // No screenshots, no recording, and nothing to see in the list of recent apps. Dialogs take this over from the activity.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // Screen readers and the like still see everything, but not any other app that calls itself an accessibility service.
-            window.decorView.setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES)
-        }
+        window.decorView.keepPrivate()
         enableEdgeToEdge()
         if (savedInstanceState == null) receive(intent)
         setContent { PaperkeepTheme { PaperkeepUi(wanted, onOpened = { wanted = null }) } }

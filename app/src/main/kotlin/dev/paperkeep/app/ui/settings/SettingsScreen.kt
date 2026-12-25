@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import dev.paperkeep.app.ui.Hint
 import dev.paperkeep.app.ui.Navigator
 import dev.paperkeep.app.ui.PageRow
 import dev.paperkeep.app.ui.Place
+import dev.paperkeep.app.ui.PrivateDialog
 import dev.paperkeep.app.ui.Problem
 import dev.paperkeep.app.ui.Question
 import dev.paperkeep.app.ui.Screen
@@ -164,23 +164,18 @@ private fun PasswordQuestion(onDismiss: () -> Unit, onRight: () -> Unit) {
 
 @Composable
 private fun LockAfterDialog(now: LockAfter, onDismiss: () -> Unit, onChoose: (LockAfter) -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Lock the vault") },
-        text = {
-            Column(Modifier.selectableGroup()) {
-                LockAfter.entries.forEach { choice ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().selectable(choice == now, role = Role.RadioButton) { onChoose(choice) }.heightIn(min = 48.dp),
-                    ) {
-                        RadioButton(choice == now, onClick = null, Modifier.padding(end = 16.dp))
-                        Text(choice.title)
-                    }
+    PrivateDialog("Lock the vault", onDismiss, confirmButton = { TextButton(onDismiss) { Text("Cancel") } }) {
+        Column(Modifier.selectableGroup()) {
+            LockAfter.entries.forEach { choice ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().selectable(choice == now, role = Role.RadioButton) { onChoose(choice) }.heightIn(min = 48.dp),
+                ) {
+                    RadioButton(choice == now, onClick = null, Modifier.padding(end = 16.dp))
+                    Text(choice.title)
                 }
-                Hint("It also locks when the screen goes off.", Modifier.padding(top = 8.dp))
             }
-        },
-        confirmButton = { TextButton(onDismiss) { Text("Cancel") } },
-    )
+            Hint("It also locks when the screen goes off.", Modifier.padding(top = 8.dp))
+        }
+    }
 }

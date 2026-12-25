@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -40,6 +39,7 @@ import dev.paperkeep.app.graph
 import dev.paperkeep.app.ui.Hint
 import dev.paperkeep.app.ui.Navigator
 import dev.paperkeep.app.ui.Place
+import dev.paperkeep.app.ui.PrivateDialog
 import dev.paperkeep.app.ui.Screen
 import dev.paperkeep.app.ui.ScrollingPage
 import dev.paperkeep.app.ui.SectionTitle
@@ -131,9 +131,8 @@ fun EditScreen(vault: OpenVault, id: String, pages: Pages, capture: Capture, nav
     }
 
     if (isLeaving) {
-        AlertDialog(
-            onDismissRequest = { isLeaving = false },
-            title = { Text(if (saved == null) "Save this item?" else "Save your changes?") },
+        PrivateDialog(
+            if (saved == null) "Save this item?" else "Save your changes?", onDismiss = { isLeaving = false },
             confirmButton = { TextButton(::save, enabled = !isBusy) { Text("Save") } },
             dismissButton = {
                 TextButton({ leave(form::discard, navigator::back) }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Discard") }

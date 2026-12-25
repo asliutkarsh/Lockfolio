@@ -262,6 +262,7 @@ fun List<Item>.people(): List<String> = map { it.person }.filter { it.isNotBlank
 @Composable
 private fun TemplateSheet(onDismiss: () -> Unit, onType: (ItemType) -> Unit) {
     ModalBottomSheet(onDismiss, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
+        PrivateWindow()
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
             Text("What do you want to add?", Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             ItemType.entries.forEach { type ->

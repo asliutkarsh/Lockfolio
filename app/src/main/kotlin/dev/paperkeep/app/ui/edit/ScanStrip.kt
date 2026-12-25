@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -39,6 +38,7 @@ import dev.paperkeep.app.R
 import dev.paperkeep.app.capture.Capture
 import dev.paperkeep.app.ui.Banner
 import dev.paperkeep.app.ui.Hint
+import dev.paperkeep.app.ui.PrivateMenu
 import dev.paperkeep.app.ui.Problem
 import dev.paperkeep.app.ui.Question
 import dev.paperkeep.app.ui.Working
@@ -117,7 +117,7 @@ private fun EditableTile(vault: OpenVault, draftId: String, scan: Scan, pages: P
     var isNaming by remember { mutableStateOf(false) }
     Box {
         ScanTile(pages, scan, action = "Change") { isOpen = true }
-        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+        PrivateMenu(isOpen, onDismiss = { isOpen = false }) {
             DropdownMenuItem(text = { Text("View") }, onClick = { isOpen = false; onView(scan) })
             DropdownMenuItem(text = { Text("Rename") }, onClick = { isOpen = false; isNaming = true })
             DropdownMenuItem(text = { Text("Remove") }, onClick = { isOpen = false; vault.changeScans(draftId) { scans -> scans.filter { it.id != scan.id } } })

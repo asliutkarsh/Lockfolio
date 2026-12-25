@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +47,7 @@ import dev.paperkeep.app.ui.Hint
 import dev.paperkeep.app.ui.IconAction
 import dev.paperkeep.app.ui.Navigator
 import dev.paperkeep.app.ui.Place
+import dev.paperkeep.app.ui.PrivateMenu
 import dev.paperkeep.app.ui.Question
 import dev.paperkeep.app.ui.Screen
 import dev.paperkeep.app.ui.ScrollingPage
@@ -195,7 +195,7 @@ private fun More(onShare: () -> Unit, onDelete: () -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         IconAction(R.drawable.ic_more, "More") { isOpen = true }
-        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+        PrivateMenu(isOpen, onDismiss = { isOpen = false }) {
             DropdownMenuItem(text = { Text("Share") }, leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) }, onClick = { isOpen = false; onShare() })
             DropdownMenuItem(text = { Text("Delete") }, leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) }, onClick = { isOpen = false; onDelete() })
         }

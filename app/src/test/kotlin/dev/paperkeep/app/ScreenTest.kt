@@ -9,10 +9,12 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
+import android.view.View
 import android.view.WindowManager
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -29,6 +31,9 @@ import androidx.core.graphics.withTranslation
 import dev.paperkeep.app.ui.MainActivity
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -70,11 +75,19 @@ abstract class ScreenTest {
     protected fun waitUntilGone(text: String) = until { !isThere(text) }
     protected fun isThere(text: String) = rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
-    protected fun tap(text: String) = rule.onAllNodes(hasText(text) and hasClickAction()).onFirst().performClick()
+    protected fun tap(text: String) = rule.onAllNodes(hasText(text) and hasClickAction()).onFirst().inPrivate().performClick()
 
     /** For what may be further down on the page. */
-    protected fun scrollAndTap(text: String) = rule.onAllNodes(hasText(text) and hasClickAction()).onFirst().performScrollTo().performClick()
-    protected fun tapIcon(label: String) = rule.onNodeWithContentDescription(label).performClick()
+    protected fun scrollAndTap(text: String) = rule.onAllNodes(hasText(text) and hasClickAction()).onFirst().performScrollTo().inPrivate().performClick()
+    protected fun tapIcon(label: String) = rule.onNodeWithContentDescription(label).inPrivate().performClick()
+
+    /** Every dialog and every menu is a window of its own, and none of them may tell other apps what is in it. */
+    private fun SemanticsNodeInteraction.inPrivate() = apply {
+        val window = (fetchSemanticsNode().root as ViewRootForTest).view.rootView
+        assertTrue("Accessibility services can read this window", window.isAccessibilityDataSensitive)
+        assertEquals("Autofill can read this window", View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS, window.importantForAutofill)
+        assertNotEquals("Other apps can take a picture of this window", 0, (window.layoutParams as WindowManager.LayoutParams).flags and WindowManager.LayoutParams.FLAG_SECURE)
+    }
 
     protected fun field(label: String): SemanticsMatcher = hasSetTextAction() and hasText(label)
     protected fun type(label: String, text: String) = rule.onNode(field(label)).performScrollTo().performTextInput(text)

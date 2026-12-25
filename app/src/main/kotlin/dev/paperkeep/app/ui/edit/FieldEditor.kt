@@ -21,7 +21,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.DisplayMode
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -55,6 +54,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.paperkeep.app.R
 import dev.paperkeep.app.ui.IconAction
+import dev.paperkeep.app.ui.PrivateMenu
+import dev.paperkeep.app.ui.PrivateWindow
 import dev.paperkeep.app.ui.Problem
 import dev.paperkeep.core.CardNumber
 import dev.paperkeep.core.Field
@@ -122,7 +123,7 @@ private fun TextEditor(field: Field, suggestions: List<String>, modifier: Modifi
             interactionSource = touches,
         )
         Box(Modifier.align(Alignment.BottomEnd)) {
-            DropdownMenu(isChoosing, onDismissRequest = { isChoosing = false }) {
+            PrivateMenu(isChoosing, onDismiss = { isChoosing = false }) {
                 suggestions.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { isChoosing = false; onValue(it) }) }
             }
         }
@@ -207,7 +208,10 @@ private fun DateEditor(field: Field, modifier: Modifier, more: (@Composable () -
             if (field.value.isNotEmpty()) TextButton({ isOpen = false; onValue("") }) { Text("Clear") }
             TextButton({ isOpen = false }) { Text("Cancel") }
         },
-    ) { DatePicker(state, title = { Text(field.label, Modifier.padding(start = 24.dp, top = 16.dp)) }) }
+    ) {
+        PrivateWindow()
+        DatePicker(state, title = { Text(field.label, Modifier.padding(start = 24.dp, top = 16.dp)) })
+    }
 }
 
 /** The way it is printed on cards: 03/27. */

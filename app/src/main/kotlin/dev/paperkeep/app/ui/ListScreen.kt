@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -133,7 +132,7 @@ private fun Choice(name: String, chosen: String?, options: List<String>, onChoos
             label = { Text(chosen ?: name) },
             trailingIcon = { Icon(painterResource(if (chosen == null) R.drawable.ic_down else R.drawable.ic_close), contentDescription = if (chosen == null) null else "Remove this filter", Modifier.size(18.dp)) },
         )
-        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
+        PrivateMenu(isOpen, onDismiss = { isOpen = false }) {
             options.forEach { DropdownMenuItem(text = { Text(it) }, onClick = { isOpen = false; onChoose(it) }) }
         }
     }
