@@ -1,0 +1,27 @@
+name: Something does not work
+description: The app does something wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out everything that is in your vault, also from pictures. For a security problem, use the private form instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Paperkeep
+      description: At the bottom of the settings
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 9, Android 16
+    validations:
+      required: true

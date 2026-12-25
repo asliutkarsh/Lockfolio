@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Core tests
+            tasks: :core:test
+            cache: core/build.gradle.kts
+          - name: App tests
+            tasks: :app:testDebugUnitTest
+            cache: app/build.gradle.kts
+          - name: Lint and build
+            tasks: :app:lintDebug :app:assembleDebug
+            cache: "*/build.gradle.kts"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          # The files here make the name of the cache. They differ, because each job needs other libraries, and the first to
+          # finish would otherwise save its own for all.
+          cache-dependency-path: |
+            gradle/libs.versions.toml
+            ${{ matrix.cache }}
+      - run: ./gradlew ${{ matrix.tasks }} --stacktrace
+      # The core tests have just written a backup. This opens it without the app, as the README promises.
+      - if: matrix.name == 'Core tests'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet argon2-cffi cryptography
+          "$RUNNER_TEMP/python/bin/python" tools/test_open_backup.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: reports-${{ strategy.job-index }}
+          path: "*/build/reports"
+      # For trying out a change. It has a throwaway signature, so it cannot update a released version.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.name == 'Lint and build'
+        with:
+          name: paperkeep-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+  # SQLCipher, Argon2 and the Keystore only exist on Android. The release build is tried here as well, because it leaves out
+  # what it takes to be unused.
+  phone:
+    name: Android ${{ matrix.android }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest one that the app runs on, and the one that it is made for.
+        include:
+          - android: 8
+            api: 26
+          - android: 16
+            api: 36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            gradle/libs.versions.toml
+            app/build.gradle.kts
+            .github/workflows/ci.yml
+      - name: Make a key to throw away
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/key.p12" -storetype PKCS12 -storepass throwaway -alias paperkeep \
+            -keyalg RSA -keysize 2048 -validity 2 -dname CN=Throwaway
+          printf 'storeFile=%s\nstorePassword=throwaway\nkeyAlias=paperkeep\nkeyPassword=throwaway\n' "$RUNNER_TEMP/key.p12" > "$RUNNER_TEMP/keystore.properties"
+          echo "PAPERKEEP_SIGNING=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
+      - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --stacktrace
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          profile: pixel_4
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            python3 tools/smoke_test.py app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: reports-android-${{ matrix.android }}
+          path: "*/build/reports"
