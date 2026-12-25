@@ -1,5 +1,6 @@
 package dev.paperkeep.app
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Looper
 import dev.paperkeep.app.vault.LockAfter
@@ -53,22 +54,62 @@ class AutoLockTest {
     }
 
     @Test fun `while the owner chooses a photo it stays open, but not for ever`() {
-        lock.expectReturn()
+        lock.trip {}
+        lock.covered()
         lock.left()
         pass(8.0)
         assertTrue(isOpen)
         lock.returned()
-        lock.expectReturn()
+        lock.uncovered()
+        lock.trip {}
+        lock.covered()
         lock.left()
         pass(11.0)
         assertFalse(isOpen)
     }
 
-    @Test fun `opening something a while ago is no excuse for leaving now`() {
-        lock.expectReturn()
+    @Test fun `a slow phone may take long to show what was opened`() {
+        lock.trip {}
+        // The owner taps again, because nothing seems to happen.
+        lock.touched()
+        lock.covered()
         pass(0.5)
         lock.left()
+        assertTrue(isOpen)
+    }
+
+    @Test fun `opening something a while ago is no excuse for leaving now`() {
+        lock.trip {}
+        pass(0.5)
+        lock.covered()
+        lock.left()
         assertFalse(isOpen)
+    }
+
+    @Test fun `neither is something that has only covered the app for a moment`() {
+        lock.trip {}
+        lock.covered()
+        lock.uncovered()
+        lock.covered()
+        lock.left()
+        assertFalse(isOpen)
+    }
+
+    @Test fun `neither is something that this phone cannot open`() {
+        assertFalse(lock.trip { throw ActivityNotFoundException() })
+        lock.covered()
+        lock.left()
+        assertFalse(isOpen)
+    }
+
+    @Test fun `after asking for notifications, their settings can be opened right away`() {
+        // Android asks in a small window. Its answer comes shortly before the app is in front again.
+        lock.covered()
+        assertTrue(lock.trip {})
+        lock.uncovered()
+        lock.covered()
+        lock.left()
+        assertTrue(isOpen)
     }
 
     @Test fun `doing nothing locks it as well`() {
@@ -95,7 +136,8 @@ class AutoLockTest {
     }
 
     @Test fun `less time than before counts from now on`() {
-        lock.expectReturn()
+        lock.trip {}
+        lock.covered()
         lock.left()
         pass(0.5)
         lockAfter(LockAfter.ONE_MINUTE)

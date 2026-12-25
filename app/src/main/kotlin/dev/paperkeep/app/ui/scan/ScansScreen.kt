@@ -119,7 +119,6 @@ private fun Viewer(vault: OpenVault, item: Item, all: List<ScanPage>, scanId: St
             scope.launch {
                 try {
                     val chooser = graph.sharing.scan(vault, item, scan)
-                    graph.autoLock.expectReturn()
                     context.startActivity(chooser)
                 } catch (e: IOException) {
                     snackbar.showSnackbar(e.reason("This scan could not be shared"))

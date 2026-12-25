@@ -94,7 +94,6 @@ fun rememberTurnOnFingerprint(onProblem: (String?) -> Unit, onDone: () -> Unit):
     return {
         onProblem(null)
         scope.launch {
-            graph.autoLock.expectReturn()
             graph.vault.newFingerprintCipher()?.let { prompt.ask("Unlock with your fingerprint", "Cancel", it) } ?: onProblem("This phone could not make a key for that")
         }
     }

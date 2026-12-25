@@ -34,6 +34,16 @@ class MainActivity : ComponentActivity() {
         graph.autoLock.returned()
     }
 
+    override fun onResume() {
+        super.onResume()
+        graph.autoLock.uncovered()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        graph.autoLock.covered()
+    }
+
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) graph.autoLock.left()

@@ -50,6 +50,8 @@ private class Writing {
     val isBusy get() = isChecking || job != null
 }
 
+private const val NO_FILES = "There is no app for saving files on this phone"
+
 @Composable
 fun BackupScreen(vault: OpenVault, saveAs: SaveAs, onBack: () -> Unit) {
     val graph = LocalContext.current.graph
@@ -83,7 +85,7 @@ fun BackupScreen(vault: OpenVault, saveAs: SaveAs, onBack: () -> Unit) {
         scope.launch {
             val isRight = master.check()
             writing.isChecking = false
-            if (isRight) saveAs.ask("paperkeep-${graph.now().toLocalDate()}.vault", "application/octet-stream", ::write)
+            if (isRight && !saveAs.ask("paperkeep-${graph.now().toLocalDate()}.vault", "application/octet-stream", ::write)) writing.problem = NO_FILES
         }
     }
 
@@ -135,7 +137,7 @@ fun ExportScreen(vault: OpenVault, saveAs: SaveAs, onBack: () -> Unit) {
             val isRight = master.check()
             master.text.forget()
             writing.isChecking = false
-            if (isRight) saveAs.ask("paperkeep-export-${graph.now().toLocalDate()}.zip", "application/zip", ::write)
+            if (isRight && !saveAs.ask("paperkeep-export-${graph.now().toLocalDate()}.zip", "application/zip", ::write)) writing.problem = NO_FILES
         }
     }
 

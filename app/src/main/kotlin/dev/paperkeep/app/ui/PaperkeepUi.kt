@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +20,6 @@ import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.paperkeep.app.backup.rememberSaveAs
 import dev.paperkeep.app.capture.rememberCapture
 import dev.paperkeep.app.graph
@@ -33,7 +33,8 @@ import dev.paperkeep.app.vault.VaultState
 @Composable
 fun PaperkeepUi(wanted: String?, onOpened: () -> Unit) {
     val graph = LocalContext.current.graph
-    val state by graph.vault.state.collectAsStateWithLifecycle()
+    // Not only while the app is on the screen, so that locking the vault also takes everything away that was read from it.
+    val state by graph.vault.state.collectAsState()
     val navigator = rememberSaveable(saver = Navigator.Saver) { Navigator() }
     // Other apps may still have something for the vault when that is locked, so these two live outside of it.
     val capture = rememberCapture()

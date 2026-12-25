@@ -1,6 +1,5 @@
 package dev.paperkeep.app.ui.item
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -168,7 +167,6 @@ fun ItemScreen(vault: OpenVault, id: String, pages: Pages, navigator: Navigator,
             scope.launch {
                 try {
                     val chooser = graph.sharing.item(vault, item, withSecrets)
-                    graph.autoLock.expectReturn()
                     context.startActivity(chooser)
                 } catch (e: IOException) {
                     say(e.reason("The PDF could not be made"))
@@ -266,10 +264,4 @@ private const val NEAR_DAYS = 90
 private val Instant.text: String get() = day(ZoneId.systemDefault()).text
 
 /** Opens the phone app with the number in it. The owner may want to read something out from here, so this is not leaving. */
-private fun Context.dial(number: String): Boolean = try {
-    graph.autoLock.expectReturn()
-    startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
-    true
-} catch (_: ActivityNotFoundException) {
-    false
-}
+private fun Context.dial(number: String): Boolean = graph.autoLock.trip { startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))) }

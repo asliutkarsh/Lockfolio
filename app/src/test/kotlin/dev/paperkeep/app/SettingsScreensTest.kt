@@ -1,13 +1,23 @@
 package dev.paperkeep.app
 
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.Lifecycle
+import dev.paperkeep.app.vault.VaultState
 import java.io.File
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 class SettingsScreensTest : ScreenTest() {
     @Test fun `settings, from locking to licences`() {
@@ -142,5 +152,43 @@ class SettingsScreensTest : ScreenTest() {
         choose(file)
         waitFor("Everything is exported")
         assertTrue(file.length() > 100_000)
+    }
+
+    @Test fun `nothing gets out of a vault that was locked while the owner chose a place`() {
+        app.fingerprint.isAvailable = false
+        runBlocking { vault.create(PASSWORD) { it.save(Household.card.copy(scans = emptyList())) } }
+        waitForIcon("Settings")
+        tapIcon("Settings")
+        waitFor("Unlocking")
+        scrollAndTap("Export everything")
+        waitFor("This is not a backup")
+        type("Master password", PASSWORD)
+        scrollAndTap("Export without encryption")
+        until { shadowOf(rule.activity).peekNextStartedActivityForResult() != null }
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        assertTrue("The file picker was opened by the app", vault.state.value is VaultState.Open)
+        rule.runOnUiThread { vault.lock() }
+        // Android makes the file as soon as the owner has chosen a place.
+        val file = File(app.cacheDir, "export.zip").apply { createNewFile() }
+        choose(file)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitFor("Unlock")
+        Thread.sleep(500)
+        assertEquals(0, file.length())
+    }
+
+    @Test fun `what was on the screen is gone as soon as the vault is locked, even while nobody looks`() {
+        moveIn()
+        assertTrue("Asha's passport" in textsInMemory())
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        assertEquals(VaultState.Locked, vault.state.value)
+        until { "Unlock" in textsInMemory() }
+        assertFalse("Asha's passport" in textsInMemory())
+    }
+
+    /** The other functions for this only find what is on the screen. */
+    private fun textsInMemory(): List<String> {
+        val page = generateSequence(rule.activity.findViewById<View>(android.R.id.content)) { (it as? ViewGroup)?.getChildAt(0) }.firstNotNullOf { it as? ViewRootForTest }
+        return page.semanticsOwner.getAllSemanticsNodes(mergingEnabled = false).flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
     }
 }

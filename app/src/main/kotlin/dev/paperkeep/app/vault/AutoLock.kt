@@ -2,6 +2,7 @@ package dev.paperkeep.app.vault
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -23,7 +24,8 @@ import kotlinx.coroutines.withContext
 /** Locks the vault when the owner leaves the app, does nothing for a while, or switches the screen off. All of this is for the main thread. */
 class AutoLock(private val context: Context, private val vault: Vault, private val settings: SettingsStore, scope: CoroutineScope) {
     private val deadline = MutableStateFlow(now())
-    private var tripStart: Duration? = null
+    private var opened: Duration? = null
+    private var isTrip = false
     private var isAway = false
     private var holds = 0
     private var isDue = false
@@ -59,19 +61,40 @@ class AutoLock(private val context: Context, private val vault: Vault, private v
 
     /** The owner did something, so the time starts again. */
     fun touched() {
-        tripStart = null
         deadline.value = now() + idle
     }
 
-    /** The app is about to open something itself, such as the scanner, from where the owner comes back. */
-    fun expectReturn() {
-        tripStart = now()
+    /**
+     * Opens something from where the owner comes back, such as the scanner. That is not leaving, so the vault stays open for
+     * a while. False when nothing on this phone can do it.
+     */
+    fun trip(open: () -> Unit): Boolean {
+        try {
+            open()
+        } catch (_: ActivityNotFoundException) {
+            return false
+        }
+        opened = now()
+        return true
+    }
+
+    /**
+     * Something is in front of the app, even if it is only a small window. Android tells this right after it was opened. Until
+     * the app is off the screen, a slow phone may take a long time.
+     */
+    fun covered() {
+        isTrip = opened?.let { now() - it < 10.seconds } == true
+        opened = null
+    }
+
+    /** Nothing is in front of the app any more. */
+    fun uncovered() {
+        isTrip = false
     }
 
     /** The app is not on the screen any more. */
     fun left() {
         isAway = true
-        val isTrip = tripStart?.let { now() - it < 10.seconds } == true
         deadline.value = now() + if (isTrip) TRIP else idle
         if (vault.state.value !is VaultState.Open) return
         if (settings.settings.value.lockAfter == LockAfter.LEAVING && !isTrip) return lock()

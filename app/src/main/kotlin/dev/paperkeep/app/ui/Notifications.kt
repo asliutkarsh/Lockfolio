@@ -32,8 +32,7 @@ class NotificationAccess(private val context: Context) {
     }
 
     internal fun openSettings() {
-        context.graph.autoLock.expectReturn()
-        context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+        context.graph.autoLock.trip { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
     }
 }
 

@@ -29,7 +29,7 @@ class Backups(private val context: Context, private val vault: Vault, private va
 
     /** Writes everything into one file, and then reads that to its end. It only counts as a backup when it could be restored. */
     suspend fun write(open: OpenVault, file: Uri, password: Password, isMasterPassword: Boolean): BackupContents = writing(file) {
-        val contents = BackupContents(now(), isMasterPassword, open.items.value)
+        val contents = BackupContents(now(), isMasterPassword, open.everything())
         val scans = open.reader()
         output(file).use { writeBackup(it, contents, password, vault.argon2Settings(), argon2, scans) }
         if (read(file, password) != contents) throw IOException("The backup does not have everything in it. Try another place for it.")
@@ -45,7 +45,7 @@ class Backups(private val context: Context, private val vault: Vault, private va
 
     /** Everything as ordinary files in a ZIP, without any encryption. */
     suspend fun export(open: OpenVault, file: Uri): List<Item> = writing(file) {
-        val items = open.items.value
+        val items = open.everything()
         val scans = open.reader()
         output(file).use { writePlainExport(it, items, scans) }
         items

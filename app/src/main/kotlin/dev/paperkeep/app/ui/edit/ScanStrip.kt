@@ -71,6 +71,10 @@ fun ScanStrip(vault: OpenVault, draftId: String, scans: List<Scan>, pages: Pages
         }
     }
 
+    fun pickPhotos() {
+        problem = if (capture.pickPhotos(draftId)) null else "There is no app for choosing photos on this phone"
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (scans.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,8 +88,8 @@ fun ScanStrip(vault: OpenVault, draftId: String, scans: List<Scan>, pages: Pages
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AddScan(R.drawable.ic_scan, "Scan", Modifier.weight(1f), !isBusy) { scope.launch { if (activity == null || !capture.scan(activity, draftId)) hasNoScanner = true } }
-            AddScan(R.drawable.ic_photo, "Photos", Modifier.weight(1f), !isBusy) { capture.pickPhotos(draftId) }
-            AddScan(R.drawable.ic_file, "Files", Modifier.weight(1f), !isBusy) { capture.pickFiles(draftId) }
+            AddScan(R.drawable.ic_photo, "Photos", Modifier.weight(1f), !isBusy, ::pickPhotos)
+            AddScan(R.drawable.ic_file, "Files", Modifier.weight(1f), !isBusy) { problem = if (capture.pickFiles(draftId)) null else "There is no app for choosing files on this phone" }
         }
     }
 
@@ -96,7 +100,7 @@ fun ScanStrip(vault: OpenVault, draftId: String, scans: List<Scan>, pages: Pages
             action = "Choose photos", onDismiss = { hasNoScanner = false },
         ) {
             hasNoScanner = false
-            capture.pickPhotos(draftId)
+            pickPhotos()
         }
     }
 }

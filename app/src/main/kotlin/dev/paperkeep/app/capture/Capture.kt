@@ -34,8 +34,8 @@ data class Arriving(val draftId: String = "", val imports: List<Import> = emptyL
  */
 class Capture(private val context: Context, private val state: ArrivingState) {
     internal var launchScanner: suspend (Activity) -> Boolean = { false }
-    internal var launchPhotos: () -> Unit = {}
-    internal var launchFiles: () -> Unit = {}
+    internal var launchPhotos: () -> Boolean = { false }
+    internal var launchFiles: () -> Boolean = { false }
 
     val arriving get() = state.value
 
@@ -45,14 +45,16 @@ class Capture(private val context: Context, private val state: ArrivingState) {
         return launchScanner(activity)
     }
 
-    fun pickPhotos(draftId: String) {
+    /** False when nothing on this phone can do that. */
+    fun pickPhotos(draftId: String): Boolean {
         state.value = Arriving(draftId)
-        launchPhotos()
+        return launchPhotos()
     }
 
-    fun pickFiles(draftId: String) {
+    /** The same for files. */
+    fun pickFiles(draftId: String): Boolean {
         state.value = Arriving(draftId)
-        launchFiles()
+        return launchFiles()
     }
 
     internal fun arrived(imports: List<Import>) {
@@ -96,18 +98,9 @@ fun rememberCapture(): Capture {
     val photos = rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris -> capture.arrived(uris.map { Import(it.toString()) }) }
     val files = rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris -> capture.arrived(uris.map { Import(it.toString()) }) }
     capture.launchScanner = { activity ->
-        graph.scanner.intent(activity)?.let {
-            graph.autoLock.expectReturn()
-            scanner.launch(IntentSenderRequest.Builder(it).build())
-        } != null
+        graph.scanner.intent(activity)?.let { graph.autoLock.trip { scanner.launch(IntentSenderRequest.Builder(it).build()) } } == true
     }
-    capture.launchPhotos = {
-        graph.autoLock.expectReturn()
-        photos.launch(PickVisualMediaRequest(ImageOnly))
-    }
-    capture.launchFiles = {
-        graph.autoLock.expectReturn()
-        files.launch(arrayOf("application/pdf", "image/*"))
-    }
+    capture.launchPhotos = { graph.autoLock.trip { photos.launch(PickVisualMediaRequest(ImageOnly)) } }
+    capture.launchFiles = { graph.autoLock.trip { files.launch(arrayOf("application/pdf", "image/*")) } }
     return capture
 }

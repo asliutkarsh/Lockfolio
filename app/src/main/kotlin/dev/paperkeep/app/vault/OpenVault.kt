@@ -73,6 +73,9 @@ class OpenVault private constructor(
 
     operator fun get(id: String): Item? = items.value.find { it.id == id }
 
+    /** All items, for taking them out of the vault. That must not work any more once it is locked, while [items] only shows what was there last. */
+    suspend fun everything(): List<Item> = inTurn { mutableItems.value }
+
     /**
      * Keeps what is typed as it is typed, so that neither locking nor an empty battery loses it. The scans of a draft
      * only change with the functions for that.

@@ -279,7 +279,7 @@ class VaultTest {
         open.save(passport)
         vault.lock()
         vault.unlock(PASSWORD)
-        listOf<suspend () -> Unit>({ open.save(passport) }, { open.delete(passport.id) }, { open.open(scan) }, { open.setFavourite(passport.id, true) }).forEach { late ->
+        listOf<suspend () -> Unit>({ open.everything() }, { open.save(passport) }, { open.delete(passport.id) }, { open.open(scan) }, { open.setFavourite(passport.id, true) }).forEach { late ->
             assertThrows(VaultLockedException::class.java) { runBlocking { late() } }
         }
         assertEquals(1, vault.open.items.value.size)

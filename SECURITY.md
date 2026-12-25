@@ -36,8 +36,10 @@ that could go online.
    the app use that key right after it has recognised you (Class 3 biometrics), and destroys it when somebody adds a
    fingerprint to the phone. Then the master password is needed again, as it is every 14 days.
 4. Locking closes the database and overwrites the key in memory. That happens when you leave the app, when the screen goes
-   off, or after some time without a touch. Text that was on the screen can stay in memory a little longer, until Android
-   reuses it, because Kotlin has no way to overwrite it.
+   off, or after some time without a touch. The scanner, the pickers for photos and files, the phone app and the settings of
+   Android do not count as leaving if you open them from the app, for 10 minutes at most. Text that was on the screen can
+   stay in the memory of the app until you open it again or Android ends it, and a little longer, because Kotlin has no way
+   to overwrite it.
 
 ### Data
 

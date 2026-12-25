@@ -11,18 +11,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import dev.paperkeep.app.graph
+import dev.paperkeep.app.vault.VaultState
 
 /**
  * Asks where to save a file. Android makes an empty one there at once. If nobody is there any more to write into it,
  * because the vault was locked meanwhile, it goes away again. It would look like a backup, and it is none.
  */
 class SaveAs(private val context: Context) {
-    internal var launch: (NewFile) -> Unit = {}
+    internal var launch: (NewFile) -> Boolean = { false }
     private var onChosen: ((Uri) -> Unit)? = null
 
-    fun ask(name: String, mime: String, onChosen: (Uri) -> Unit) {
+    /** False when nothing on this phone can do that. */
+    fun ask(name: String, mime: String, onChosen: (Uri) -> Unit): Boolean {
         this.onChosen = onChosen
-        launch(NewFile(name, mime))
+        return launch(NewFile(name, mime))
     }
 
     /** The screen that has asked is gone. */
@@ -33,7 +35,9 @@ class SaveAs(private val context: Context) {
     internal fun chosen(file: Uri?) {
         val waiting = onChosen
         onChosen = null
-        if (file != null) waiting?.invoke(file) ?: deleteFile(context, file)
+        if (file == null) return
+        // The vault may have been locked at this very moment, and the screen that has asked does not know that yet.
+        if (waiting != null && context.graph.vault.state.value is VaultState.Open) waiting(file) else deleteFile(context, file)
     }
 }
 
@@ -43,10 +47,7 @@ fun rememberSaveAs(): SaveAs {
     val context = LocalContext.current.applicationContext
     val saveAs = remember { SaveAs(context) }
     val launcher = rememberLauncherForActivityResult(CreateFile, saveAs::chosen)
-    saveAs.launch = {
-        context.graph.autoLock.expectReturn()
-        launcher.launch(it)
-    }
+    saveAs.launch = { context.graph.autoLock.trip { launcher.launch(it) } }
     return saveAs
 }
 

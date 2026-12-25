@@ -175,7 +175,7 @@ private fun LockAfterDialog(now: LockAfter, onDismiss: () -> Unit, onChoose: (Lo
                     Text(choice.title)
                 }
             }
-            Hint("It also locks when the screen goes off.", Modifier.padding(top = 8.dp))
+            Hint("It also locks when the screen goes off. While you scan something, choose a file or make a call from here, it stays open for up to 10 minutes.", Modifier.padding(top = 8.dp))
         }
     }
 }

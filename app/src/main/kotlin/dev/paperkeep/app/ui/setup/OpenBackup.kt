@@ -64,9 +64,8 @@ fun OpenBackup(backup: ChosenBackup, content: @Composable (BackupContents) -> Un
     }
 
     fun choose() {
-        graph.autoLock.expectReturn()
         // Android does not know this kind of file, and what it takes it for depends on where the file is.
-        launcher.launch(arrayOf("*/*"))
+        if (!graph.autoLock.trip { launcher.launch(arrayOf("*/*")) }) problem = "There is no app for choosing files on this phone"
     }
 
     fun check() {
