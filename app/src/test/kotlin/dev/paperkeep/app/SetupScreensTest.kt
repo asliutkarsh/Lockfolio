@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 
 /** The first minutes with the app, and getting in again later. */
 class SetupScreensTest : ScreenTest() {
@@ -70,6 +71,25 @@ class SetupScreensTest : ScreenTest() {
         back()
         waitFor("Browse")
         assertTrue(isThere("There is no backup yet. If you lose this phone, everything in here is lost with it."))
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-night-xhdpi") fun `the first minutes in the dark`() {
+        waitFor("Get started")
+        capture("dark-welcome")
+        tap("Get started")
+        type("Master password", PASSWORD)
+        waitForIcon("Strength: Strong")
+        capture("dark-password")
+        type("The same once more", PASSWORD)
+        tap("Continue")
+        waitFor("Nobody can reset this password")
+        capture("dark-warning")
+        rule.onNode(isToggleable()).performClick()
+        tap("Create my vault")
+        waitFor("Unlock with your fingerprint?")
+        capture("dark-fingerprint")
+        lock()
+        capture("dark-lock")
     }
 
     @Test fun `as long as a password is hidden, no other app gets to know it`() {

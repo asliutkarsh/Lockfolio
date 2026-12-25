@@ -12,7 +12,11 @@ import android.view.PixelCopy
 import android.view.View
 import android.view.WindowManager
 import android.view.inspector.WindowInspector
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
@@ -27,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.core.graphics.withTranslation
 import dev.paperkeep.app.ui.MainActivity
 import java.io.File
@@ -46,6 +51,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-notnight-xhdpi")
 abstract class ScreenTest {
+    private companion object {
+        /** What the guidelines for accessibility (WCAG AA) ask of text of an ordinary size. */
+        const val READABLE = 4.5f
+    }
+
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     protected val app = TestApp.instance
     protected val graph get() = app.graph
@@ -128,6 +138,31 @@ abstract class ScreenTest {
                 canvas.withTranslation(place[0].toFloat(), place[1].toFloat()) { view.draw(this) }
             }
             File("build/screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            assertReadable(name, bitmap)
         }
     }
+
+    /** Text in the colour of what is behind it is still there for every other test, just not for the owner. */
+    private fun assertReadable(name: String, picture: Bitmap) {
+        // Whatever is below a dialog, a sheet or a menu is meant to fade.
+        val top = WindowInspector.getGlobalWindowViews().last { it.isShown }
+        val place = IntArray(2).also(top::getLocationOnScreen)
+        val texts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
+        val faint = texts.filter { (it.root as ViewRootForTest).view.rootView === top && !it.isDisabled }.mapNotNull { node ->
+            val all = node.boundsInWindow.translate(place[0].toFloat(), place[1].toFloat())
+            val seen = all.intersect(Rect(0f, 0f, picture.width.toFloat(), picture.height.toFloat()))
+            // Nobody can read what is only just coming up from below, or has gone below the bar with the title.
+            if (seen.width < 1 || seen.height < node.size.height * 0.9f || node.isScrolled && seen.top < with(rule.density) { 64.dp.toPx() }) return@mapNotNull null
+            val pixels = IntArray(seen.width.toInt() * seen.height.toInt())
+            picture.getPixels(pixels, 0, seen.width.toInt(), seen.left.toInt(), seen.top.toInt(), seen.width.toInt(), seen.height.toInt())
+            val light = pixels.map { Color.luminance(it) }
+            val contrast = (light.max() + 0.05f) / (light.min() + 0.05f)
+            "%s: %.1f".format(node.config[SemanticsProperties.Text].joinToString(), contrast).takeIf { contrast < READABLE }
+        }
+        assertEquals("What can hardly be read in $name.png, and its contrast", emptyList<String>(), faint)
+    }
+
+    private val SemanticsNode.around get() = generateSequence(this) { it.parent }
+    private val SemanticsNode.isDisabled get() = around.any { SemanticsProperties.Disabled in it.config }
+    private val SemanticsNode.isScrolled get() = around.any { node -> node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.let { it.value() > 0 } == true }
 }

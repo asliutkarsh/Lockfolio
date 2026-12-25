@@ -1,10 +1,9 @@
 package dev.paperkeep.app.ui
 
 import android.view.inputmethod.EditorInfo
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,7 +43,8 @@ fun PaperkeepUi(wanted: String?, onOpened: () -> Unit) {
     LifecycleStartEffect(Unit) { onStopOrDispose { isLockedByHand = false } }
 
     PrivateKeyboard {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // It also says which colour goes with the background. Without that, text is black, in the dark as well.
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (val now = state) {
                 VaultState.New -> {
                     LaunchedEffect(Unit) { offer = Offer.NEW_VAULT.takeIf { graph.fingerprintKey.isAvailable } }
