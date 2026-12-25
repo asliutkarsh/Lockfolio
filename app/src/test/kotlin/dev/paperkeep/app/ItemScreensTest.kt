@@ -2,6 +2,7 @@ package dev.paperkeep.app
 
 import android.content.ClipboardManager
 import android.content.Intent
+import androidx.activity.BackEventCompat
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -131,6 +132,29 @@ class ItemScreensTest : ScreenTest() {
         rule.onNodeWithContentDescription("Close").performTouchInput { doubleClick() }
         rule.waitForIdle()
         waitForIcon("Edit")
+    }
+
+    @Test fun `a back gesture shows what is below, and can still be taken back`() {
+        moveIn()
+        tap("Asha's passport")
+        waitForIcon("Edit")
+        assertFalse(isThere("Expiring soon"))
+        val back = rule.activity.onBackPressedDispatcher
+        fun drag() = rule.runOnUiThread { listOf(0f, 0.5f).forEach { back.dispatchOnBackProgressed(BackEventCompat(0f, 900f, it, BackEventCompat.EDGE_LEFT)) } }
+        rule.runOnUiThread { back.dispatchOnBackStarted(BackEventCompat(0f, 900f, 0f, BackEventCompat.EDGE_LEFT)) }
+        drag()
+        waitFor("Expiring soon")
+        rule.runOnUiThread { back.dispatchOnBackCancelled() }
+        waitUntilGone("Expiring soon")
+        // Taps are ignored while the screens move, and only then.
+        tapIcon("Edit")
+        waitFor("Title")
+        rule.runOnUiThread { back.dispatchOnBackStarted(BackEventCompat(0f, 900f, 0f, BackEventCompat.EDGE_LEFT)) }
+        drag()
+        rule.runOnUiThread { back.onBackPressed() }
+        waitUntilGone("Title")
+        tapIcon("Remove from favourites")
+        waitForIcon("Add to favourites")
     }
 
     @Test fun `an interrupted change is still there after unlocking`() {
