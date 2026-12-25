@@ -86,7 +86,7 @@ fun OpenBackup(backup: ChosenBackup, content: @Composable (BackupContents) -> Un
     val contents = backup.contents
     if (contents != null) {
         val day = contents.created.day(ZoneId.systemDefault())
-        Text("The backup is complete", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+        Text("The backup is complete", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         Text("It is from ${day.text}, with ${contents.counts}.")
         content(contents)
     } else if (backup.file == null) {

@@ -92,6 +92,31 @@ class SetupScreensTest : ScreenTest() {
         capture("dark-lock")
     }
 
+    @Test @Config(qualifiers = "w360dp-h640dp-notnight-xhdpi") fun `a small phone shows both ways to begin`() {
+        waitFor("Get started")
+        rule.onNodeWithText("Get started").assertIsDisplayed()
+        rule.onNodeWithText("Restore from a backup").assertIsDisplayed()
+        capture("welcome-small")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-notnight-xhdpi", fontScale = 2f) fun `large text does not push the buttons out of reach`() {
+        waitFor("Get started")
+        capture("welcome-large-text")
+        rule.onNodeWithText("Restore from a backup").performScrollTo()
+        capture("welcome-large-text-end")
+        scrollAndTap("Get started")
+        type("Master password", PASSWORD)
+        type("The same once more", PASSWORD)
+        scrollAndTap("Continue")
+        waitFor("Nobody can reset this password")
+        rule.onNode(isToggleable()).performScrollTo().performClick()
+        scrollAndTap("Create my vault")
+        waitFor("Unlock with your fingerprint?")
+        capture("fingerprint-large-text")
+        scrollAndTap("Not now")
+        waitFor("Add your first document")
+    }
+
     @Test fun `as long as a password is hidden, no other app gets to know it`() {
         moveIn()
         lock()

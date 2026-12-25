@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the papers on the first screen slide into. The keyhole is the one of the app icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="50dp"
+    android:viewportWidth="240" android:viewportHeight="100">
+    <path android:fillColor="@color/launcher_background" android:pathData="M0,24a24,24 0 0 1 24,-24h48c19,0 24,16 48,16s29,-16 48,-16h48a24,24 0 0 1 24,24v52a24,24 0 0 1 -24,24h-192a24,24 0 0 1 -24,-24z" />
+    <group android:scaleX="1.8" android:scaleY="1.8" android:translateX="22.8" android:translateY="-48.5">
+        <path android:fillColor="#F4F7F5" android:pathData="M54,50.5a5.5,5.5 0 0 1 2.6,10.3l1.6,6.4a1.4,1.4 0 0 1 -1.4,1.8h-5.6a1.4,1.4 0 0 1 -1.4,-1.8l1.6,-6.4a5.5,5.5 0 0 1 2.6,-10.3z" />
+    </group>
+</vector>
