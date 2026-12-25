@@ -36,3 +36,6 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.tink)
 }
+
+// tools/test_open_backup.py opens this one. When Gradle knows of it, it is also there if the tests did not have to run again.
+tasks.test { outputs.file(layout.buildDirectory.file("backup-now.vault")) }
