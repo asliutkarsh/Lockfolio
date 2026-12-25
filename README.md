@@ -90,6 +90,9 @@ You need Android Studio, or JDK 21 and the Android SDK (platform 37.2).
 ./gradlew test                  # all tests that need no phone
 ```
 
+This makes "Paperkeep debug", an app of its own for trying things out. A debugger can get at everything in it, so keep your
+real documents out of there. For those, make [a release with a key of your own](CONTRIBUTING.md#make-a-release).
+
 [`CONTRIBUTING.md`](CONTRIBUTING.md) has the rest: the other tests, branches, releases and the signing key.
 
 ## How it works

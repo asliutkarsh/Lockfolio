@@ -25,11 +25,9 @@ val allowedPermissions = setOf(
     // WorkManager needs these two, to remind on time after the phone was restarted.
     "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.WAKE_LOCK",
-    // The app gives this one to itself, so that no other app can send it broadcasts.
-    "dev.paperkeep.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 )
 
-/** Where the release key is. It stays out of the source: see "Release" in the README. */
+/** Where the release key is. It stays out of the source: see "Make a release" in CONTRIBUTING.md. */
 val signing = Properties().apply {
     val file = System.getenv("PAPERKEEP_SIGNING")?.let(::File) ?: rootProject.file("keystore.properties")
     if (file.exists()) file.reader().use(::load)
@@ -47,6 +45,7 @@ android {
         versionCode = appVersion.split('.').fold(0) { code, part -> code * 100 + part.toInt() }
         versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["label"] = "@string/app_name"
         // Every kind of processor that phones have had since Android 8.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -63,6 +62,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // An app of its own, next to the one with the real vault. Gradle deletes it from the phone after testing on it.
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["label"] = "Paperkeep debug"
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
@@ -135,7 +139,8 @@ androidComponents {
             group = "verification"
             description = "Compares what the app asks a phone for with what it may ask for."
             manifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
-            allowed = allowedPermissions
+            // The app gives the last one to itself, so that no other app can send it broadcasts.
+            allowed = variant.applicationId.map { allowedPermissions + "$it.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" }
         }
         tasks.matching { it.name == "check" || it.name == "assemble$name" }.configureEach { dependsOn(check) }
     }

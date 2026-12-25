@@ -14,6 +14,9 @@ You need Android Studio, or JDK 21 and the Android SDK (platform 37.2).
 ./gradlew :app:connectedDebugAndroidTest    # SQLCipher, Argon2 and the Keystore, on a phone or an emulator
 ```
 
+The debug version is an app of its own, "Paperkeep debug", and so it leaves your real vault alone. Do not put real documents
+into it: a debugger can get at everything, and the last command deletes the app from the phone when it is done.
+
 The tests of the screens leave a picture of each one in `app/build/screens`. They use the papers of an invented family. Please
 never put real documents into a test, a picture or an issue.
 

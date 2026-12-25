@@ -56,7 +56,7 @@ jobs:
         with:
           name: reports-${{ strategy.job-index }}
           path: "*/build/reports"
-      # For trying out a change. It has a throwaway signature, so it cannot update a released version.
+      # For trying out a change, next to the released app. Its signature is another one each time, so remove the last one first.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.name == 'Lint and build'
         with:
@@ -104,6 +104,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Gradle is also content when it could not install the app, and no test has run. So the results have to have one in them.
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api }}
@@ -111,6 +112,7 @@ jobs:
           profile: pixel_4
           script: |
             ./gradlew :app:connectedDebugAndroidTest --stacktrace
+            grep -q '<testcase ' app/build/outputs/androidTest-results/connected/debug/*.xml
             python3 tools/smoke_test.py app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
