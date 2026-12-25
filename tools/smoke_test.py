@@ -31,6 +31,7 @@ class Phone:
     def __init__(self, serial, patience):
         self.adb = ["adb", *(["-s", serial] if serial else [])]
         self.patience = patience
+        self.closed = 0
 
     def run(self, *command, check=True):
         done = subprocess.run([*self.adb, *command], capture_output=True, text=True, errors="replace", timeout=600)
@@ -64,20 +65,22 @@ class Phone:
             if crashes or any(NAME in text for text in hanging) or time.monotonic() > end:
                 raise SystemExit(f"Waited for {what}, but there was only {seen}\n{crashes}")
             if hanging:
-                # A slow emulator says this about parts of Android, and that has nothing to do with the app.
+                # A slow emulator says this about parts of Android, and that has nothing to do with the app. They start again
+                # when they are closed. "Wait" would bring the question back, because the home screen hears of that tap as well.
                 for node in nodes:
-                    if says(node) == "Wait":
+                    if says(node) == "Close app":
                         self.press(node)
+                        self.closed += 1
             time.sleep(0.5)
 
     def wait(self, *texts):
         return self.first(lambda node: says(node) in texts, " or ".join(texts))
 
-    def field(self, label, length=0):
-        """The text field with this label, once there are so many characters in it. The label is a part of the field."""
+    def field(self, label, is_ready=lambda text: True, what=""):
+        """The text field with this label, once its text [is_ready]. The label is a part of the field."""
         return self.first(
-            lambda node: node.get("class") == "android.widget.EditText" and label in map(says, node.iter("node")) and len(node.get("text")) >= length,
-            f"{length} characters in {label}" if length else label)
+            lambda node: node.get("class") == "android.widget.EditText" and label in map(says, node.iter("node")) and is_ready(node.get("text")),
+            what + label)
 
     def press(self, node):
         left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
@@ -87,12 +90,19 @@ class Phone:
         self.press(self.wait(*texts))
 
     def type(self, label, text):
-        self.press(self.field(label))
-        # In pieces, because Android 8 drops the end of a text that a slow emulator needs more than ten seconds for.
-        for start in range(0, len(text), 8):
-            self.shell(f"input text {text[start:start + 8]}")
-        # A slow emulator is still busy with it, and whatever comes next would overtake the last letters.
-        self.field(label, len(text))
+        for attempt in range(3):
+            self.press(self.field(label))
+            if attempt:
+                self.shell("input keyevent KEYCODE_MOVE_END" + " KEYCODE_DEL" * len(text))
+            closed = self.closed
+            # In pieces, because Android 8 drops the end of a text that a slow emulator needs more than ten seconds for.
+            for start in range(0, len(text), 8):
+                self.shell(f"input text {text[start:start + 8]}")
+            # A slow emulator is still busy with it, and whatever comes next would overtake the last letters.
+            self.field(label, lambda typed: len(typed) >= len(text) or self.closed > closed, f"{len(text)} characters in ")
+            if self.closed == closed:
+                break
+            # Android had something to say in the meantime, and some of the letters went there.
         # The keyboard would cover what comes next.
         if "mInputShown=true" in self.shell("dumpsys input_method"):
             self.shell("input keyevent KEYCODE_BACK")

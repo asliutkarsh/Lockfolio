@@ -23,13 +23,10 @@ jobs:
         include:
           - name: Core tests
             tasks: :core:test
-            cache: core/build.gradle.kts
           - name: App tests
             tasks: :app:testDebugUnitTest
-            cache: app/build.gradle.kts
           - name: Lint and build
             tasks: :app:lintDebug :app:assembleDebug
-            cache: "*/build.gradle.kts"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,12 +35,14 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
-          # The files here make the name of the cache. They differ, because each job needs other libraries, and the first to
-          # finish would otherwise save its own for all.
-          cache-dependency-path: |
-            gradle/libs.versions.toml
-            ${{ matrix.cache }}
+      # Each job needs other libraries, so each has a cache of its own. A new version of the app does not empty it: if all jobs
+      # load everything again at the same time, Maven Central refuses some of it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ matrix.name }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
       - run: ./gradlew ${{ matrix.tasks }} --stacktrace
       # The core tests have just written a backup. This opens it without the app, as the README promises.
       - if: matrix.name == 'Core tests'
@@ -80,11 +79,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
-          cache-dependency-path: |
-            gradle/libs.versions.toml
-            app/build.gradle.kts
-            .github/workflows/ci.yml
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-phone-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
       - name: Make a key to throw away
         run: |
           keytool -genkeypair -keystore "$RUNNER_TEMP/key.p12" -storetype PKCS12 -storepass throwaway -alias lockfolio \
